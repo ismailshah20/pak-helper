@@ -4,7 +4,7 @@
 
 import { webSearchWithFallback } from "./webSearchApi";
 import { autoFillUniversityForm, UniFillField } from "./universityAutoFill";
-import { chat } from "./claude";
+import { chat } from "./ai-chat";
 import { geminiChatOpenAI } from "./gemini";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -284,7 +284,7 @@ async function executeTool(
   toolName: string,
   toolInput: Record<string, string>
 ): Promise<string> {
-  // ── Special handler: fill_university_form (Puppeteer-based, no web search) ──
+  // ── Special handler: fill_university_form (Playwright-based, no web search) ──
   if (toolName === "fill_university_form") {
     return executeFillForm(toolInput);
   }
@@ -315,7 +315,7 @@ async function executeTool(
   return executeToolWithKnowledge(toolName, toolInput);
 }
 
-// ─── Special handler: fill_university_form (Puppeteer-based) ──────────────────
+// ─── Special handler: fill_university_form (Playwright-based) ──────────────────
 async function executeFillForm(toolInput: Record<string, string>): Promise<string> {
   try {
     const university = toolInput.university || "";

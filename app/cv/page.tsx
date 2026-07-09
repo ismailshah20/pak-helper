@@ -1,10 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import CVBuilder from "@/components/CVBuilder";
+import { useAuthGuard } from "@/lib/use-auth-guard";
 
 export default function CVPage() {
+  const { isChecking } = useAuthGuard();
+
+  if (isChecking) {
+    return (
+      <div className="min-h-dvh bg-navy-950 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-teal-400 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-navy-950 bg-[#0a1022]">
       <header className="sticky top-0 z-10 border-b border-slate-800/70 bg-navy-950/90 backdrop-blur-md">

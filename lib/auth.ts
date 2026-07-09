@@ -1,4 +1,6 @@
-"use client";
+// NOTE: "use client" was intentionally removed because this module is imported
+// by both client components AND server-side API routes (via submission-engine.ts).
+// The functions are already SSR-safe with typeof window === "undefined" guards.
 
 export interface UserProfile {
   name: string;
@@ -97,6 +99,10 @@ export interface Application {
   company: string;
   location?: string;
   salary?: string;
+  /** Form/application type (e.g. "Job", "University", "NADRA CNIC", "Passport") */
+  formType?: string;
+  /** Path to the confirmation/submission screenshot */
+  screenshotPath?: string;
   appliedAt: string;
   status: AppStatus;
   referenceNumber?: string;

@@ -1,15 +1,17 @@
 /**
- * University Auto-Fill — uses Puppeteer to fill admission forms on
- * FAST (admissions.nu.edu.pk) and NUST (ugadmissions.nust.edu.pk).
+ * University Auto-Fill — uses Playwright (via BrowserEngine) to fill admission
+ * forms on FAST (admissions.nu.edu.pk) and NUST (ugadmissions.nust.edu.pk).
  *
  * IMPORTANT LIMITATIONS:
  * - Both portals require account registration/login
- * - Forms are JavaScript-rendered (SPA) — Puppeteer handles this
+ * - Forms are JavaScript-rendered (SPA) — Playwright handles this
  * - File uploads cannot be automated without actual files
  * - Returns filled URL so user can review and submit
+ *
+ * NOTE: Migrated from Puppeteer to Playwright (BrowserEngine).
  */
 
-import puppeteer, { Browser, Page } from "puppeteer";
+import { BrowserEngine } from "./browser";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 export interface UniFillField {
@@ -147,35 +149,52 @@ function detectCaptcha(pageText: string): boolean {
 }
 
 // ─── Fill a single form field using multiple selector strategies ─────────────
-async function fillField(page: Page, key: string, value: string, selectors: string[]): Promise<boolean> {
+async function fillField(engine: BrowserEngine, key: string, value: string, selectors: string[]): Promise<boolean> {
   for (const sel of selectors) {
     try {
-      const el = await page.$(sel);
-      if (!el) continue;
+      await engine.waitForSelector(sel, { state: "visible", timeout: 5000 });
 
-      const tagName = await page.evaluate((e: Element) => e.tagName.toLowerCase(), el);
-      const inputType = await page.evaluate((e: Element) => {
-        const input = e as HTMLInputElement;
-        return input.type || "text";
-      }, el);
+      const tagName = await engine.evaluateWithArgs(
+        (s: string) => {
+          const el = document.querySelector(s);
+          return el?.tagName.toLowerCase() ?? "";
+        },
+        sel,
+      );
 
       if (tagName === "select") {
-        await page.select(sel, value);
+        await engine.evaluateWithArgs(
+          (args: { s: string; val: string }) => {
+            const el = document.querySelector(args.s) as HTMLSelectElement;
+            if (!el) return;
+            const opt = [...el.options].find(
+              (o) => o.value === args.val || o.text.toLowerCase().includes(args.val.toLowerCase()),
+            );
+            if (opt) {
+              el.value = opt.value;
+              el.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          },
+          { s: sel, val: value },
+        );
         return true;
       }
 
-      if (tagName === "input" && inputType === "file") {
-        // Skip file uploads (can't automate without actual files)
-        return false;
+      // Check for file input
+      const inputType = await engine.evaluateWithArgs(
+        (s: string) => {
+          const el = document.querySelector(s) as HTMLInputElement;
+          return el?.type || "";
+        },
+        sel,
+      );
+
+      if (inputType === "file") {
+        return false; // Skip file uploads (can't automate without actual files)
       }
 
       // Clear and type
-      await el.click();
-      await page.evaluate((sel: string) => {
-        const e = document.querySelector(sel) as HTMLInputElement;
-        if (e) e.value = "";
-      }, sel);
-      await page.type(sel, value, { delay: 15 });
+      await engine.type({ selector: sel, text: value, clearFirst: true, delay: 15 });
       return true;
     } catch {
       continue;
@@ -190,31 +209,31 @@ export async function autoFillUniversityForm(
   fields: UniFillField[],
 ): Promise<UniFillResult> {
   const uni = universityName.toLowerCase() === "nust" ? UNIVERSITIES.nust : UNIVERSITIES.fast;
-  let browser: Browser | null = null;
+  let engine: BrowserEngine | null = null;
 
   try {
-    browser = await puppeteer.launch({
+    engine = new BrowserEngine({
       headless: true,
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-gpu",
-      ],
+      viewportWidth: 1280,
+      viewportHeight: 720,
+      defaultTimeout: 15_000,
+      navigationTimeout: 30_000,
     });
 
-    const page = await browser.newPage();
-    await page.setUserAgent(
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
-    );
+    await engine.launch();
 
     // Step 1: Navigate to admission page
-    await page.goto(uni.admissionUrl, { waitUntil: "networkidle2", timeout: 30000 });
-    let pageText = await page.evaluate(() => document.body.innerText);
+    await engine.navigate({
+      url: uni.admissionUrl,
+      waitUntil: "networkidle",
+      timeout: 30000,
+    });
+
+    let pageText = await engine.evaluate(() => document.body.innerText);
 
     // Check for login requirement
     if (detectLoginRequired(pageText, uni.loginIndicator)) {
-      await browser.close();
+      await engine.close();
       return {
         success: false,
         filledUrl: uni.registrationUrl,
@@ -228,7 +247,7 @@ export async function autoFillUniversityForm(
 
     // Check for CAPTCHA
     if (detectCaptcha(pageText)) {
-      await browser.close();
+      await engine.close();
       return {
         success: false,
         filledUrl: uni.admissionUrl,
@@ -241,7 +260,7 @@ export async function autoFillUniversityForm(
 
     // Step 2: Try to navigate to the application/apply page
     const pagesCompleted: string[] = [];
-    let currentUrl = page.url();
+    let currentUrl = engine.getCurrentUrl();
 
     // Try clicking "Apply Now" or "New Application" links/buttons
     const applyLinks = [
@@ -256,32 +275,34 @@ export async function autoFillUniversityForm(
 
     for (const linkSel of applyLinks) {
       try {
-        const link = await page.$(linkSel);
-        if (link) {
-          await link.click();
-          await page.waitForNavigation({ waitUntil: "networkidle2", timeout: 15000 }).catch(() => {});
-          pagesCompleted.push(`Navigated via ${linkSel}`);
-          break;
-        }
-      } catch {}
+        await engine.waitForSelector(linkSel, { state: "visible", timeout: 3000 });
+        await engine.click({ selector: linkSel, waitForNavigation: "networkidle" });
+        pagesCompleted.push(`Navigated via ${linkSel}`);
+        break;
+      } catch {
+        continue;
+      }
     }
 
     // If we're still on the same page, try direct navigation
-    if (page.url() === currentUrl) {
+    if (engine.getCurrentUrl() === currentUrl) {
       try {
-        await page.goto(uni.applyUrl, { waitUntil: "networkidle2", timeout: 15000 });
+        await engine.navigate({
+          url: uni.applyUrl,
+          waitUntil: "networkidle",
+          timeout: 15000,
+        });
         pagesCompleted.push("Direct navigation to apply page");
       } catch {
         // Stay on current page
       }
     }
 
-    currentUrl = page.url();
+    currentUrl = engine.getCurrentUrl();
 
     // Step 3: Fill form fields
     const selectors = uni.fieldSelectors;
     let fieldsFilled = 0;
-    const fillPromises = [];
 
     for (const field of fields) {
       if (!field.value.trim()) continue;
@@ -290,21 +311,18 @@ export async function autoFillUniversityForm(
         ? [`[name="${field.selector}"]`, `[id="${field.selector}"]`]
         : selectors[field.key] || [`[name*="${field.key}"]`, `[id*="${field.key}"]`];
 
-      fillPromises.push(
-        fillField(page, field.key, field.value, fieldSelectors).then((filled) => {
-          if (filled) fieldsFilled++;
-        })
-      );
+      const filled = await fillField(engine, field.key, field.value, fieldSelectors);
+      if (filled) fieldsFilled++;
     }
 
-    await Promise.all(fillPromises);
     pagesCompleted.push(`Filled ${fieldsFilled}/${fields.length} fields`);
 
-    await browser.close();
+    await engine.close();
+    engine = null;
 
     return {
       success: fieldsFilled > 0,
-      filledUrl: page.url() || uni.applyUrl,
+      filledUrl: currentUrl || uni.applyUrl,
       message: fieldsFilled > 0
         ? `${fieldsFilled} fields ${uni.name} admission form mein fill kar diye! Portal par ja kar review karein aur submit karein. ✅`
         : `${uni.name} admission par form fields identify nahi ho saken. Portal par ja kar manually apply karein.`,
@@ -313,7 +331,7 @@ export async function autoFillUniversityForm(
       pagesCompleted,
     };
   } catch (err) {
-    if (browser) await browser.close().catch(() => {});
+    if (engine) await engine.close().catch(() => {});
     const errMsg = err instanceof Error ? err.message : String(err);
     return {
       success: false,

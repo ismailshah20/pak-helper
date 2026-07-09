@@ -1,15 +1,15 @@
 /**
- * Job Scraper — uses You.com Search API as primary source for live job listings.
+ * Job Scraper — uses DuckDuckGo via the multi-engine search module.
  *
  * Flow:
- *   1. You.com API (requires YOUCOM_API_KEY in env)
- *   2. DuckDuckGo / Google fallback via webSearchWithFallback()
+ *   1. Cheerio-based DuckDuckGo (via multi-engine searchWeb in ./search)
+ *   2. (Playwright fallback was removed — DDG also blocks Playwright)
  *
+ * Key: Clean short queries avoid DDG CAPTCHA. Too many keywords trigger blocks.
  * No AI hallucination, no static mock data — only real web results.
  */
 
-import { youSearch } from "./youSearch";
-import { webSearchWithFallback } from "./webSearchApi";
+import { searchWeb } from "./search";
 
 export interface ScrapedJob {
   id: string;
@@ -371,42 +371,33 @@ export async function fetchJobs(
   page: number = 1,
   pageSize: number = 9,
 ): Promise<JobSearchResult> {
-  // Build a targeted search query for real job listings
+  // Build a clean, natural-language search query.
+  // IMPORTANT: Too many keywords (job, vacancy, apply, hiring, platform names)
+  // trigger CAPTCHA on DuckDuckGo. Keep it short — just query + location.
   const parts = [query];
   if (city) parts.push(city);
   if (category && category !== "All") parts.push(category);
-  parts.push("Pakistan", "2025");
-  // Use keywords that strongly signal actual job postings (not tutorials/news)
-  parts.push("job", "vacancy", "apply");
-  // Target specific Pakistani job platforms for more relevant results
-  parts.push("site:linkedin.com/jobs OR site:rozee.pk OR site:mustakbil.com OR site:brightspyre.com OR site:pk.indeed.com");
+  parts.push("Pakistan");
+  // Adding just the word "job" helps filter out non-job results without triggering CAPTCHA
+  parts.push("job");
   const searchQuery = parts.join(" ");
 
-  let searchResults: { title: string; url: string; snippet: string }[] = [];
+  // ── Search via multi-engine DuckDuckGo (cheerio-based, fast ~1-2s) ──
+  // Google & Bing scrapers are usually CAPTCHA-blocked, so short timeout is fine
+  const searchResponse = await searchWeb({
+    query: searchQuery,
+    resultsPerEngine: 8,
+    maxResults: 20,
+    timeout: 6000,
+  });
 
-  // ── Tier 1: You.com Search API ──
-  try {
-    const youResult = await youSearch(searchQuery, 15);
-    if (youResult.results.length > 0) {
-      console.log(`[jobScraper] You.com: ${youResult.results.length} results`);
-      searchResults = youResult.results;
-    }
-  } catch (err) {
-    console.error("[jobScraper] You.com failed:", err);
-  }
+  const searchResults: { title: string; url: string; snippet: string }[] = searchResponse.results.map(r => ({
+    title: r.title,
+    url: r.url,
+    snippet: r.snippet,
+  }));
 
-  // ── Tier 2: DuckDuckGo/Google fallback ──
-  if (searchResults.length === 0) {
-    try {
-      const fbResult = await webSearchWithFallback(searchQuery);
-      if (fbResult.results.length > 0) {
-        console.log(`[jobScraper] Fallback: ${fbResult.results.length} results`);
-        searchResults = fbResult.results;
-      }
-    } catch (err) {
-      console.error("[jobScraper] Fallback search failed:", err);
-    }
-  }
+  console.log(`[jobScraper] ${searchResults.length} results from [${searchResponse.sources.join(', ')}]`);
 
   // ── Parse results into ScrapedJob objects ──
   const allJobs: ScrapedJob[] = searchResults.map((r, i) =>

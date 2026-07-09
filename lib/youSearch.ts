@@ -28,7 +28,10 @@ const BASE_URL = "https://ydc-index.io/v1/search";
 export async function youSearch(query: string, count: number = 8): Promise<SearchResponse> {
   const apiKey = process.env.YOUCOM_API_KEY;
   if (!apiKey) {
-    console.log("[youSearch] No YOUCOM_API_KEY set, skipping You.com search");
+    console.warn(
+      "[youSearch] You.com search disabled — no API key set. " +
+      "Add YOUCOM_API_KEY to .env.local for enhanced search results."
+    );
     return { answer: "", results: [] };
   }
 

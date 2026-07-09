@@ -11,6 +11,9 @@
  * Run: npx tsx test-timeout-fix.ts
  */
 
+// Mark as module to prevent global scope conflicts with other test files
+export {};
+
 // ── Helper: Create a promise that hangs until the signal aborts ──────────────
 function hangUntilAbort(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {

@@ -1,14 +1,15 @@
 /**
- * Web Search API — 4-tier fallback: Puppeteer DDG → You.com → Cheerio DDG → Google
+ * Web Search API — 3-tier fallback: Playwright DDG → You.com → Cheerio/Google
  *
  * Priority:
- *   1. Puppeteer DuckDuckGo search (real browser bypasses CAPTCHA)
+ *   1. Playwright DuckDuckGo search (real browser bypasses CAPTCHA)
  *   2. You.com API (requires YOUCOM_API_KEY)
- *   3. Cheerio DuckDuckGo scraping (free, no API key)
- *   4. Google mobile search (free, no API key)
+ *   3. Cheerio DuckDuckGo / Google scraping (free, no API key)
  *
- * Puppeteer is preferred because it spawns a real Chrome browser, which
+ * Playwright is preferred because it spawns a real Chromium browser, which
  * avoids CAPTCHA blocks that plague HTTP-based scraping.
+ *
+ * NOTE: Puppeteer was previously used but has been fully migrated to Playwright.
  */
 
 import axios from "axios";
@@ -29,34 +30,16 @@ export interface SearchResponse {
   results: SearchResult[];
 }
 
-// ── Environment detection — Puppeteer skipped in WSL/headless environments ──
-// In WSL, Chrome is usually not accessible without DISPLAY, causing puppeteer.launch()
-// to hang for 10+ seconds. Detect and skip Puppeteer to fall through to Cheerio/Google.
-const CAN_USE_PUPPETEER = (() => {
-  try {
-    if (typeof process === "undefined") return false;
-    // WSL detection
-    if (process.env.WSL_DISTRO_NAME) {
-      // In WSL, only use Puppeteer if DISPLAY is set (GUI available)
-      if (!process.env.DISPLAY) return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-})();
-
-// ── Tier 1: Puppeteer DuckDuckGo Search (real browser, bypasses CAPTCHA) ──
-async function puppeteerDuckDuckGoSearch(query: string): Promise<SearchResponse> {
-  // Wrap the whole Puppeteer operation in a 12-second timeout
-  // In WSL / headless environments, puppeteer.launch() can hang if no Chrome is found
+// ── Tier 1: Playwright DuckDuckGo Search (real browser, bypasses CAPTCHA) ──
+async function playwrightDuckDuckGoSearch(query: string): Promise<SearchResponse> {
   const TIMEOUT_MS = 12000;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
   try {
     const result = await Promise.race([
-      actualPuppeteerSearch(query),
+      actualPlaywrightSearch(query),
       new Promise<SearchResponse>((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error("Puppeteer timeout")), TIMEOUT_MS);
+        timeoutId = setTimeout(() => reject(new Error("Playwright timeout")), TIMEOUT_MS);
       }),
     ]);
     clearTimeout(timeoutId);
@@ -67,12 +50,12 @@ async function puppeteerDuckDuckGoSearch(query: string): Promise<SearchResponse>
   }
 }
 
-async function actualPuppeteerSearch(query: string): Promise<SearchResponse> {
+async function actualPlaywrightSearch(query: string): Promise<SearchResponse> {
   try {
-    // Dynamic import — Puppeteer is heavy, only load when needed
-    const puppeteer = await import("puppeteer");
+    // Dynamic import — Playwright is heavy, only load when needed
+    const { chromium } = await import("playwright");
 
-    const browser = await puppeteer.default.launch({
+    const browser = await chromium.launch({
       headless: true,
       args: [
         "--no-sandbox",
@@ -83,16 +66,18 @@ async function actualPuppeteerSearch(query: string): Promise<SearchResponse> {
     });
 
     try {
-      const page = await browser.newPage();
-      await page.setUserAgent(
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
-      );
+      const context = await browser.newContext({ userAgent: USER_AGENT });
+      const page = await context.newPage();
 
       // Navigate to DuckDuckGo HTML search
+      // Use domcontentloaded instead of networkidle — DDG keeps long-polling connections open
       await page.goto(
         `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`,
-        { waitUntil: "networkidle0", timeout: 15000 }
+        { waitUntil: "domcontentloaded", timeout: 15000 }
       );
+
+      // Small extra wait to let results render after DOM is ready
+      await page.waitForTimeout(1500);
 
       // Extract search results from the page
       const results = await page.evaluate(() => {
@@ -141,11 +126,10 @@ async function actualPuppeteerSearch(query: string): Promise<SearchResponse> {
 
       return { answer, results: results.slice(0, 6) };
     } finally {
-      // Close browser only once here (on success or failure)
       await browser.close().catch(() => {});
     }
   } catch (err) {
-    console.error("[webSearchApi] Puppeteer search failed:", err instanceof Error ? err.message : err);
+    console.error("[webSearchApi] Playwright search failed:", err instanceof Error ? err.message : err);
     return { answer: "", results: [] };
   }
 }
@@ -209,10 +193,7 @@ async function cheerioDuckDuckGoSearch(query: string): Promise<SearchResponse> {
   }
 }
 
-// ── Tier 3: You.com API ──
-// (youSearch is imported above and used internally by webSearchWithFallback)
-
-// ── Tier 4: Google mobile search (fallback) ──
+// ── Tier 3: Google mobile search (fallback) ──
 async function googleSearch(query: string): Promise<SearchResponse> {
   try {
     const url = `https://www.google.com/search?q=${encodeURIComponent(query)}&num=5&hl=en`;
@@ -264,23 +245,18 @@ async function googleSearch(query: string): Promise<SearchResponse> {
 }
 
 /**
- * Main search entry point — 4-tier fallback:
- *   1. Puppeteer DuckDuckGo (real browser, bypasses CAPTCHA — BEST, but skipped in WSL/headless)
+ * Main search entry point — 3-tier fallback:
+ *   1. Playwright DuckDuckGo (real browser, bypasses CAPTCHA)
  *   2. You.com API (requires YOUCOM_API_KEY)
- *   3. Cheerio DuckDuckGo scraping (lighter but often blocked)
- *   4. Google mobile scraping (last resort)
+ *   3. Cheerio DuckDuckGo / Google scraping (last resort)
  */
 export async function webSearchWithFallback(query: string): Promise<SearchResponse> {
-  // ── Tier 1: Puppeteer DuckDuckGo (real browser, bypasses CAPTCHA) ──
-  if (CAN_USE_PUPPETEER) {
-    console.log(`[webSearchApi] Trying Puppeteer DDG for: ${query.slice(0, 60)}...`);
-    const puppeteerResult = await puppeteerDuckDuckGoSearch(query);
-    if (puppeteerResult.results.length > 0) {
-      console.log(`[webSearchApi] Puppeteer DDG: ${puppeteerResult.results.length} results ✅`);
-      return puppeteerResult;
-    }
-  } else {
-    console.log("[webSearchApi] Skipping Puppeteer (WSL/headless) — fall through to Cheerio/Google...");
+  // ── Tier 1: Playwright DuckDuckGo (real browser, bypasses CAPTCHA) ──
+  console.log(`[webSearchApi] Trying Playwright DDG for: ${query.slice(0, 60)}...`);
+  const playwrightResult = await playwrightDuckDuckGoSearch(query);
+  if (playwrightResult.results.length > 0) {
+    console.log(`[webSearchApi] Playwright DDG: ${playwrightResult.results.length} results ✅`);
+    return playwrightResult;
   }
 
   // ── Tier 2: You.com API ──

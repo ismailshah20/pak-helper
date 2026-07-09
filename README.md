@@ -9,7 +9,7 @@ Pakistan ka pehla AI assistant — Jobs dhundo, forms bharo, CV banao — sab AI
 ### Zaroori cheezein (Prerequisites)
 - Node.js 18+ install hona chahiye
 - npm (Node ke saath aata hai)
-- Anthropic API key ([console.anthropic.com](https://console.anthropic.com) se mil jayegi)
+- Google Gemini API key ([aistudio.google.com/apikey](https://aistudio.google.com/apikey) se mil jayegi)
 
 ### Steps
 
@@ -25,7 +25,7 @@ Pakistan ka pehla AI assistant — Jobs dhundo, forms bharo, CV banao — sab AI
 
 3. **`.env.local` file banao** project ke root mein aur apni API key dalo:
    ```
-   ANTHROPIC_API_KEY=your_key_yahan_dalo
+   GEMINI_API_KEY=your_key_yahan_dalo
    NEXT_PUBLIC_APP_NAME=PakHelper
    ```
 
@@ -43,7 +43,7 @@ Pakistan ka pehla AI assistant — Jobs dhundo, forms bharo, CV banao — sab AI
 
 6. **Deploy karne ke liye (Vercel):**
    - Apna GitHub repo Vercel se connect karo
-   - Vercel project settings mein `ANTHROPIC_API_KEY` environment variable add karo
+   - Vercel project settings mein `GEMINI_API_KEY` environment variable add karo
    - Deploy button dabao — bas!
 
 ### Mobile pe "Add to Home Screen"
@@ -61,7 +61,7 @@ App PWA hai — Android Chrome mein site khol kar "Add to Home Screen" option au
 ### Prerequisites
 - Node.js 18+
 - npm
-- An Anthropic API key ([console.anthropic.com](https://console.anthropic.com))
+- A Google Gemini API key ([aistudio.google.com/apikey](https://aistudio.google.com/apikey))
 
 ### Steps
 
@@ -77,7 +77,7 @@ App PWA hai — Android Chrome mein site khol kar "Add to Home Screen" option au
 
 3. **Create a `.env.local` file** at the project root:
    ```
-   ANTHROPIC_API_KEY=your_key_here
+   GEMINI_API_KEY=your_key_here
    NEXT_PUBLIC_APP_NAME=PakHelper
    ```
 
@@ -95,7 +95,7 @@ App PWA hai — Android Chrome mein site khol kar "Add to Home Screen" option au
 
 6. **Deploy to Vercel:**
    - Connect your GitHub repo to Vercel
-   - Add the `ANTHROPIC_API_KEY` environment variable in your Vercel project settings
+   - Add the `GEMINI_API_KEY` environment variable in your Vercel project settings
    - Deploy
 
 ### Progressive Web App (PWA)
@@ -105,7 +105,7 @@ This app is configured as a PWA via `next-pwa`. In production builds, Android Ch
 - Next.js 14 (App Router)
 - TypeScript
 - Tailwind CSS
-- Anthropic Claude SDK (`@anthropic-ai/sdk`)
+- Google Gemini API (via `@google/generative-ai`) — free tier: ~1,500 requests/day
 - Framer Motion
 - Lucide React Icons
 
@@ -113,14 +113,14 @@ This app is configured as a PWA via `next-pwa`. In production builds, Android Ch
 ```
 app/            → Pages and API routes (App Router)
 components/     → Reusable UI components
-lib/            → Claude AI, web search, job scraping, notifications, utils
+lib/            → AI chat (Gemini), web search, job scraping, notifications, utils
 types/          → Shared TypeScript types
 public/         → Static assets, PWA manifest, icons
 ```
 
 ### Troubleshooting
 - If `npm run build` throws TypeScript errors, check the file/line referenced in the error output
-- Make sure `ANTHROPIC_API_KEY` is correctly set in `.env.local`
+- Make sure `GEMINI_API_KEY` is correctly set in `.env.local` (get one at https://aistudio.google.com/apikey)
 - Use Node.js 18 or higher
 
 ---

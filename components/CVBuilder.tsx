@@ -75,6 +75,7 @@ const TEMPLATES = [
 ];
 
 const STORAGE_KEY = "pakhelper_cv_draft";
+const RESUME_API = "/api/resume";
 
 function uid() {
   return Math.random().toString(36).slice(2, 9);
@@ -527,30 +528,112 @@ export default function CVBuilder() {
   const [skillInput, setSkillInput] = useState("");
   const [langInput, setLangInput] = useState("");
 
+  const resumeIdRef = useRef<string | null>(null);
   const isInitialMount = useRef(true);
 
-  // ── Hydrate from localStorage ─────────────────────────────────────────────
+  // ── Hydrate: try API first, fall back to localStorage ──────────────────────
   useEffect(() => {
-    const saved = localGet<CvData | null>(STORAGE_KEY, null);
-    if (saved) {
-      setTemplate(saved.template);
-      setPersonal(saved.personal);
-      setEducation(saved.education.length > 0 ? saved.education : [emptyEducation()]);
-      setExperience(saved.experience.length > 0 ? saved.experience : [emptyExperience()]);
-      setSkills(saved.skills);
-      setLanguages(saved.languages);
+    async function loadResume() {
+      try {
+        const res = await fetch(RESUME_API, {
+          method: "GET",
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.resumes && data.resumes.length > 0) {
+            // Load the most recent resume
+            const latest = data.resumes[0];
+            resumeIdRef.current = latest.id;
+            const cvData = latest.content as CvData | null;
+            if (cvData) {
+              setTemplate(cvData.template || "modern");
+              setPersonal(cvData.personal || defaultCvData().personal);
+              setEducation(cvData.education?.length > 0 ? cvData.education : [emptyEducation()]);
+              setExperience(cvData.experience?.length > 0 ? cvData.experience : [emptyExperience()]);
+              setSkills(cvData.skills || []);
+              setLanguages(cvData.languages || []);
+              // Also cache in localStorage for offline fallback
+              localSet(STORAGE_KEY, cvData);
+              setHydrated(true);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Offline or not authenticated — fall through to localStorage
+      }
+
+      // Fall back to localStorage cache
+      const saved = localGet<CvData | null>(STORAGE_KEY, null);
+      if (saved) {
+        setTemplate(saved.template);
+        setPersonal(saved.personal);
+        setEducation(saved.education.length > 0 ? saved.education : [emptyEducation()]);
+        setExperience(saved.experience.length > 0 ? saved.experience : [emptyExperience()]);
+        setSkills(saved.skills);
+        setLanguages(saved.languages);
+      }
+      setHydrated(true);
     }
-    setHydrated(true);
+
+    loadResume();
   }, []);
 
-  // ── Auto-save to localStorage with debounce ──────────────────────────────
+  // ── Derive resume title from personal name ───────────────────────────────
+  const resumeTitle = personal.name.trim()
+    ? `${personal.name.trim()} — CV`
+    : "Untitled CV";
+
+  // ── Save to API (silent fallback) ─────────────────────────────────────────
+  const saveToApi = useCallback(async (data: CvData) => {
+    try {
+      const body = {
+        title: resumeTitle,
+        content: data as unknown as Record<string, unknown>,
+      };
+
+      let res: Response;
+      if (resumeIdRef.current) {
+        // Existing resume — update via PUT
+        res = await fetch(`${RESUME_API}?id=${resumeIdRef.current}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(body),
+        });
+      } else {
+        // New resume — create via POST
+        res = await fetch(RESUME_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(body),
+        });
+      }
+
+      if (res.ok) {
+        const result = await res.json();
+        if (result.success && result.resume?.id) {
+          resumeIdRef.current = result.resume.id;
+        }
+      }
+    } catch {
+      // Offline — save to API will retry on next change
+    }
+  }, [resumeTitle]);
+
+  // ── Auto-save to localStorage + API with debounce ─────────────────────────
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveDraft = useCallback(() => {
     const data: CvData = { template, personal, education, experience, skills, languages };
+    // Always save to localStorage first (offline cache)
     localSet(STORAGE_KEY, data);
+    // Try API in background
+    saveToApi(data);
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 1500);
-  }, [template, personal, education, experience, skills, languages]);
+  }, [template, personal, education, experience, skills, languages, saveToApi]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -642,6 +725,17 @@ export default function CVBuilder() {
     setSkills(fresh.skills);
     setLanguages(fresh.languages);
     localSet(STORAGE_KEY, null);
+    // Also delete from API if we have a saved resume ID
+    if (resumeIdRef.current) {
+      const id = resumeIdRef.current;
+      resumeIdRef.current = null;
+      fetch(`${RESUME_API}?id=${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      }).catch(() => {
+        // Silent fallback — will retry on next save
+      });
+    }
   };
 
   const handleAiImproveFull = () => {

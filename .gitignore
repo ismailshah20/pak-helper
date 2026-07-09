@@ -20,6 +20,11 @@ out/
 *.swp
 *.swo
 
+# Screenshots (Playwright automation — may contain personal data)
+screenshots/
+
 # OS
 .DS_Store
 Thumbs.db
+nul
+nu_l

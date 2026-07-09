@@ -94,13 +94,24 @@ function TiltCard({ children, className = "" }: { children: React.ReactNode; cla
 
 // ─── Floating Orb ─────────────────────────────────────────────────────────────
 function FloatingOrb({ className = "" }: { className?: string }) {
+  // Server and initial client render use fixed defaults so they match.
+  // Real randomisation kicks in after mount via useEffect.
+  const [animStyle, setAnimStyle] = useState<React.CSSProperties>({
+    animation: "float 4s ease-in-out infinite",
+    animationDelay: "0s",
+  });
+
+  useEffect(() => {
+    setAnimStyle({
+      animation: `float ${3 + Math.random() * 2}s ease-in-out infinite`,
+      animationDelay: `${Math.random() * 2}s`,
+    });
+  }, []);
+
   return (
     <div
       className={`absolute rounded-full blur-3xl pointer-events-none ${className}`}
-      style={{
-        animation: `float ${3 + Math.random() * 2}s ease-in-out infinite`,
-        animationDelay: `${Math.random() * 2}s`,
-      }}
+      style={animStyle}
     />
   );
 }

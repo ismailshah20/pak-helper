@@ -5,19 +5,21 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Briefcase, Search, MapPin, Clock, Filter, X,
-  ExternalLink, ChevronDown, ChevronUp, Download,
+  ExternalLink, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Download,
   Building2, DollarSign, Loader2, Trash2,
   CheckCircle, AlertCircle, Calendar, Hash, Mail, Phone,
-  User, GraduationCap, Heart, Globe,
+  User, GraduationCap, Heart, Globe, ImageIcon, Tag,
 } from "lucide-react";
 import {
-  getApplications,
-  updateApplicationStatus,
-  updateApplicationAppliedOnSite,
-  deleteApplication,
   Application,
   AppStatus,
 } from "@/lib/auth";
+import {
+  fetchApplications,
+  patchApplication,
+  deleteApplication as deleteAppApi,
+} from "@/lib/applications-api";
+import { useAuthGuard } from "@/lib/use-auth-guard";
 
 // ─── Status config ───────────────────────────────────────────────────────────
 const STATUS_CONFIG: Record<AppStatus, { label: string; color: string; icon: typeof CheckCircle }> = {
@@ -81,7 +83,9 @@ function ApplicationCard({
   onStatusChange: (id: string, status: AppStatus) => void;
   onDelete: (id: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [showFields, setShowFields] = useState(false);
+  const [showScreenshot, setShowScreenshot] = useState(false);
+  const [screenshotError, setScreenshotError] = useState(false);
   const [showStatusPicker, setShowStatusPicker] = useState(false);
   const config = STATUS_CONFIG[app.status];
   const Icon = config.icon;
@@ -188,7 +192,7 @@ function ApplicationCard({
         </div>
       </div>
 
-      {/* Metadata row */}
+      {/* Metadata row: Date · Type · App ID · Salary */}
       <div className="flex items-center gap-3 mt-3 text-[11px] text-slate-500 flex-wrap">
         <span className="flex items-center gap-1">
           <Calendar className="w-3 h-3" />
@@ -198,6 +202,12 @@ function ApplicationCard({
           <Clock className="w-3 h-3" />
           {getTimeSince(app.appliedAt)}
         </span>
+        {app.formType && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/30">
+            <Tag className="w-2.5 h-2.5" />
+            {app.formType}
+          </span>
+        )}
         {app.referenceNumber && (
           <span className="flex items-center gap-1 font-mono text-teal-400">
             <Hash className="w-3 h-3" />
@@ -232,9 +242,8 @@ function ApplicationCard({
           type="button"
           onClick={() => {
             const newVal = !app.appliedOnSite;
-            updateApplicationAppliedOnSite(app.id, newVal);
-            // Force parent to refresh (we pass a callback, but since this is local,
-            // we just update local state via a custom event or re-render trick)
+            patchApplication(app.id, { appliedOnSite: newVal });
+            // Force parent to refresh
             window.dispatchEvent(new Event("application-updated"));
           }}
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[10px] font-bold border transition-all active:scale-95 ${
@@ -251,14 +260,54 @@ function ApplicationCard({
         </button>
       </div>
 
+      {/* Screenshot thumbnail */}
+      {app.screenshotPath && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setShowScreenshot(!showScreenshot)}
+            className="flex items-center gap-1.5 text-[11px] font-semibold text-teal-400 hover:text-teal-300 transition-colors"
+          >
+            <ImageIcon className="w-3 h-3" />
+            {showScreenshot ? "Hide screenshot" : "View screenshot"}
+            {showScreenshot ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+          <AnimatePresence>
+            {showScreenshot && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25, ease: "easeInOut" }}
+                className="overflow-hidden rounded-lg border border-slate-800 mt-2"
+              >
+                {screenshotError ? (
+                  <div className="flex items-center justify-center h-24 text-xs text-slate-500 bg-navy-900">
+                    <ImageIcon className="w-4 h-4 mr-1.5 text-slate-600" />
+                    Screenshot unavailable
+                  </div>
+                ) : (
+                  <img
+                    src={`/api/screenshots?path=${encodeURIComponent(app.screenshotPath)}`}
+                    alt="Application screenshot"
+                    className="w-full object-contain max-h-64 bg-navy-900"
+                    onError={() => setScreenshotError(true)}
+                  />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
       {/* Expand/collapse to show form fields */}
       <button
         type="button"
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => setShowFields(!showFields)}
         className="flex items-center gap-1 mt-3 text-[11px] font-semibold text-teal-400 hover:text-teal-300 transition-colors"
       >
-        {expanded ? "Chhupao" : "Application details dekho"}
-        {expanded ? (
+        {showFields ? "Chhupao" : "Form fields"}
+        {showFields ? (
           <ChevronUp className="w-3 h-3" />
         ) : (
           <ChevronDown className="w-3 h-3" />
@@ -266,7 +315,7 @@ function ApplicationCard({
       </button>
 
       <AnimatePresence>
-        {expanded && app.fields && (
+        {showFields && app.fields && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
@@ -399,40 +448,127 @@ function EmptyState() {
   );
 }
 
+// ─── Pagination ──────────────────────────────────────────────────────────────
+const PAGE_SIZE = 10;
+
+function Pagination({
+  page,
+  totalPages,
+  setPage,
+}: {
+  page: number;
+  totalPages: number;
+  setPage: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  // Show up to 5 visible page buttons with ellipsis
+  const pages: (number | "...")[] = [];
+  const allPages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  for (const p of allPages) {
+    if (totalPages <= 5) {
+      pages.push(p);
+    } else if (p === 1 || p === totalPages) {
+      pages.push(p);
+    } else if (Math.abs(p - page) <= 1) {
+      pages.push(p);
+    } else if (pages[pages.length - 1] !== "...") {
+      pages.push("...");
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-center gap-1.5 pt-4">
+      <button
+        type="button"
+        onClick={() => setPage(Math.max(1, page - 1))}
+        disabled={page === 1}
+        className="flex items-center justify-center w-9 h-9 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+
+      {pages.map((p, i) =>
+        p === "..." ? (
+          <span key={`ellipsis-${i}`} className="w-9 h-9 flex items-center justify-center text-xs text-slate-600">
+            ...
+          </span>
+        ) : (
+          <button
+            key={p}
+            type="button"
+            onClick={() => setPage(p)}
+            className={`flex items-center justify-center w-9 h-9 rounded-lg text-xs font-bold transition-all ${
+              p === page
+                ? "bg-teal-600 text-white shadow-lg shadow-teal-600/30"
+                : "border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800"
+            }`}
+          >
+            {p}
+          </button>
+        ),
+      )}
+
+      <button
+        type="button"
+        onClick={() => setPage(Math.min(totalPages, page + 1))}
+        disabled={page === totalPages}
+        className="flex items-center justify-center w-9 h-9 rounded-lg border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═════════════════════════════════════════════════════════════════════════════
 export default function ApplicationsPage() {
+  const { isChecking } = useAuthGuard();
   const [applications, setApplications] = useState<Application[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AppStatus | "All">("All");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [page, setPage] = useState(1);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load applications from localStorage
+  // Reset to page 1 when search or filter changes
   useEffect(() => {
-    setApplications(getApplications().reverse()); // newest first
-    setIsLoaded(true);
+    setPage(1);
+  }, [search, statusFilter]);
+
+  // Load applications: API first, localStorage fallback
+  useEffect(() => {
+    async function loadApps() {
+      const apps = await fetchApplications();
+      setApplications(apps);
+      setIsLoaded(true);
+    }
+    loadApps();
 
     // Listen for Applied on Site toggle updates
-    const handleUpdate = () => refreshApps();
+    const handleUpdate = () => {
+      fetchApplications().then(setApplications);
+    };
     window.addEventListener("application-updated", handleUpdate);
     return () => window.removeEventListener("application-updated", handleUpdate);
   }, []);
 
-  const refreshApps = () => {
-    setApplications(getApplications().reverse());
+  const refreshApps = async () => {
+    const apps = await fetchApplications();
+    setApplications(apps);
   };
 
   // ── Handle status change ─────────────────────────────────────────────────
-  const handleStatusChange = (id: string, status: AppStatus) => {
-    updateApplicationStatus(id, status);
+  const handleStatusChange = async (id: string, status: AppStatus) => {
+    await patchApplication(id, { status });
     refreshApps();
   };
 
   // ── Handle delete ────────────────────────────────────────────────────────
-  const handleDelete = (id: string) => {
-    deleteApplication(id);
+  const handleDelete = async (id: string) => {
+    await deleteAppApi(id);
     refreshApps();
   };
 
@@ -452,7 +588,9 @@ export default function ApplicationsPage() {
         (a) =>
           a.title.toLowerCase().includes(q) ||
           a.company.toLowerCase().includes(q) ||
-          a.location?.toLowerCase().includes(q)
+          a.location?.toLowerCase().includes(q) ||
+          a.formType?.toLowerCase().includes(q) ||
+          a.referenceNumber?.toLowerCase().includes(q)
       );
     }
 
@@ -467,6 +605,18 @@ export default function ApplicationsPage() {
   }, [applications, statusFilter, search, sortOrder]);
 
   const hasActiveFilters = statusFilter !== "All" || search.trim() !== "";
+
+  // Pagination computed values
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pagedApps = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  if (isChecking) {
+    return (
+      <div className="min-h-dvh bg-navy-950 flex items-center justify-center">
+        <Loader2 className="w-6 h-6 text-teal-400 animate-spin" />
+      </div>
+    );
+  }
 
   if (!isLoaded) {
     return (
@@ -563,7 +713,7 @@ export default function ApplicationsPage() {
         ) : (
           <div className="space-y-3">
             <AnimatePresence mode="popLayout">
-              {filtered.map((app) => (
+              {pagedApps.map((app) => (
                 <ApplicationCard
                   key={app.id}
                   app={app}
@@ -572,6 +722,9 @@ export default function ApplicationsPage() {
                 />
               ))}
             </AnimatePresence>
+
+            {/* Pagination */}
+            <Pagination page={page} totalPages={totalPages} setPage={setPage} />
           </div>
         )}
       </main>

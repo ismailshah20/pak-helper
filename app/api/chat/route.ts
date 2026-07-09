@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chat, ChatMessage } from "@/lib/claude";
+import { chat, ChatMessage } from "@/lib/ai-chat";
 import { runAgent, needsAgentMode, AgentMessage } from "@/lib/agent";
 
 const CV_FLOW_INSTRUCTIONS = `IMPORTANT: User ne CV banane ka kaha hai. Ab tu CV Builder mode mein ho.

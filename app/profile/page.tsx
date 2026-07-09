@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useAuthGuard } from "@/lib/use-auth-guard";
 import {
   Pencil,
   Save,
@@ -59,6 +60,53 @@ const LS_KEYS = {
   savedJobs: "pakhelper:savedJobs",
   applications: "pakhelper:applications",
 };
+
+// ─── API helpers with localStorage fallback ───────────────────────────────────
+
+const PROFILE_API = "/api/profile";
+
+async function fetchProfileFromApi(): Promise<ProfileInfo | null> {
+  try {
+    const res = await fetch(PROFILE_API, {
+      method: "GET",
+      credentials: "include",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data.success || !data.profile) return null;
+    return {
+      name: data.profile.name || "",
+      email: data.profile.email || "",
+      phone: data.profile.phone || "",
+      city: data.profile.city || "",
+      profession: data.profile.profession || "",
+    };
+  } catch {
+    return null; // Offline or network error — fall back to localStorage
+  }
+}
+
+async function saveProfileToApi(profile: ProfileInfo): Promise<boolean> {
+  try {
+    const res = await fetch(PROFILE_API, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        name: profile.name || undefined,
+        email: profile.email || undefined,
+        phone: profile.phone || undefined,
+        city: profile.city || undefined,
+        profession: profile.profession || undefined,
+      }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data.success === true;
+  } catch {
+    return false;
+  }
+}
 
 // ─── Auto-fill mapping (profile field → form fields it fills) ──────────────
 const AUTO_FILL_MAP: Record<string, { label: string; forms: string }> = {
@@ -137,6 +185,7 @@ function formatDate(iso: string) {
 }
 
 export default function ProfilePage() {
+  const { isChecking } = useAuthGuard();
   const [hydrated, setHydrated] = useState(false);
 
   const [profile, setProfile] = useState<ProfileInfo>(DEFAULT_PROFILE);
@@ -147,15 +196,31 @@ export default function ProfilePage() {
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
 
-  // ── Load everything from localStorage on mount ──
+  // ── Load everything: try API first, fall back to localStorage ──
   useEffect(() => {
-    const loadedProfile = loadFromStorage(LS_KEYS.profile, DEFAULT_PROFILE);
-    setProfile(loadedProfile);
-    setDraft(loadedProfile);
-    setDocuments(loadFromStorage(LS_KEYS.documents, []));
-    setSavedJobs(loadFromStorage(LS_KEYS.savedJobs, []));
-    setApplications(loadFromStorage(LS_KEYS.applications, []));
-    setHydrated(true);
+    async function loadProfile() {
+      // Try fetching from server first
+      const serverProfile = await fetchProfileFromApi();
+
+      if (serverProfile) {
+        setProfile(serverProfile);
+        setDraft(serverProfile);
+        // Also update localStorage as cache for offline use
+        saveToStorage(LS_KEYS.profile, serverProfile);
+      } else {
+        // Offline or no auth — fall back to localStorage
+        const cached = loadFromStorage(LS_KEYS.profile, DEFAULT_PROFILE);
+        setProfile(cached);
+        setDraft(cached);
+      }
+
+      setDocuments(loadFromStorage(LS_KEYS.documents, []));
+      setSavedJobs(loadFromStorage(LS_KEYS.savedJobs, []));
+      setApplications(loadFromStorage(LS_KEYS.applications, []));
+      setHydrated(true);
+    }
+
+    loadProfile();
   }, []);
 
   // ── Profile edit handlers ──
@@ -169,9 +234,15 @@ export default function ProfilePage() {
     setIsEditing(false);
   };
 
-  const saveProfile = () => {
+  const saveProfile = async () => {
     setProfile(draft);
+
+    // Always save to localStorage (offline-first cache)
     saveToStorage(LS_KEYS.profile, draft);
+
+    // Try API in the background; silently fall back if offline
+    await saveProfileToApi(draft);
+
     setIsEditing(false);
   };
 
@@ -213,6 +284,14 @@ export default function ProfilePage() {
     },
     [applications]
   );
+
+  if (isChecking) {
+    return (
+      <div className="min-h-dvh bg-navy-950 bg-[#0a1022] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-teal-500 border-t-transparent animate-spin" />
+      </div>
+    );
+  }
 
   if (!hydrated) {
     return (
