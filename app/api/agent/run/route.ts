@@ -52,6 +52,7 @@ import type {
   FormFillerFiles,
   AgentEngineConfig,
 } from "@/lib/agent-engine";
+import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SSE STREAMING
@@ -219,7 +220,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/agent/run] Error:", errMsg);
+    logger.error("[/api/agent/run] Error:", errMsg);
 
     return NextResponse.json(
       {

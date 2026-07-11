@@ -30,6 +30,7 @@ import {
   generateFormAnswers,
   type FormGenerateResult,
 } from "@/lib/openrouter";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/fill-form/ai-generate] Error:", errMsg);
+    logger.error("[/api/fill-form/ai-generate] Error:", errMsg);
     return NextResponse.json(
       {
         success: false,

@@ -15,6 +15,7 @@ import { searchGoogle } from "./google";
 import { searchBing } from "./bing";
 import { searchDuckDuckGo } from "./duckduckgo";
 import type { SearchResponse, SearchOptions, SearchResultItem } from "./types";
+import { logger } from "@/lib/logger";
 
 /**
  * Normalize a URL for deduplication.
@@ -101,13 +102,13 @@ async function runEngine(
   try {
     const results = await fn(query, count, timeout);
     const elapsed = Math.round(performance.now() - start);
-    console.log(
+    logger.log(
       `[search] ${name}: ${results.length} results in ${elapsed}ms ${results.length > 0 ? "✅" : "⚠️"}`,
     );
     return { results, error: null };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.warn(`[search] ${name} failed: ${msg}`);
+    logger.warn(`[search] ${name} failed: ${msg}`);
     return { results: [], error: msg };
   }
 }
@@ -178,7 +179,7 @@ export async function searchWeb(options: SearchOptions): Promise<SearchResponse>
 
   const durationMs = Math.round(performance.now() - startTime);
 
-  console.log(
+  logger.log(
     `[search] Total: ${finalResults.length} unique results from ${sources.length} sources in ${durationMs}ms`,
   );
 

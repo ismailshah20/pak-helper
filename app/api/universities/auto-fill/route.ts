@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { autoFillUniversityForm, UniFillField } from "@/lib/universityAutoFill";
+import { logger } from "@/lib/logger";
 
 // ─── POST /api/universities/auto-fill ───────────────────────────────────────
 // Accepts: { university: string, fields: { key, value }[] }
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     const result = await autoFillUniversityForm(university, fields as UniFillField[]);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[/api/universities/auto-fill] Error:", error);
+    logger.error("[/api/universities/auto-fill] Error:", error);
     return NextResponse.json(
       {
         success: false,

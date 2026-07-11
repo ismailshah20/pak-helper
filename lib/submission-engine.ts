@@ -39,9 +39,6 @@ import {
 } from "./review-engine";
 import type { ReviewSession } from "./review-engine";
 import {
-  saveApplication,
-  updateApplicationStatus,
-  getApplications,
   type Application,
   type AppStatus,
 } from "./auth";
@@ -369,7 +366,7 @@ export async function secureSubmit(input: SubmissionInput): Promise<SubmissionRe
   // ── Step 3: Check for duplicate submission ────────────────────────────
   if (checkDuplicate(review)) {
     // Find the previously saved application
-    const existingApp = findExistingApplication(review);
+    const existingApp = await findExistingApplication(review);
     return {
       success: true,
       applicationId: existingApp?.referenceNumber || existingApp?.id || review.dbId || null,
@@ -481,24 +478,10 @@ export async function secureSubmit(input: SubmissionInput): Promise<SubmissionRe
   const applicationId = details.applicationId || submitResult.captured.applicationId;
   const screenshotPath = submitResult.captured.confirmationScreenshotPath;
 
-  // ── Step 8: Build and save Application record ─────────────────────────
+  // ── Step 8: Build Application record ───────────────────────────────────
   const app = buildApplication(review, details, screenshotPath);
 
-  // Save to localStorage
-  try {
-    saveApplication(app);
-  } catch (lsErr) {
-    errors.push(`localStorage save: ${lsErr instanceof Error ? lsErr.message : "failed"}`);
-  }
-
-  // ── Step 9: Update application status in localStorage ────────────────
-  if (details.isConfirmed) {
-    try {
-      updateApplicationStatus(app.id, "Applied");
-    } catch { /* non-fatal */ }
-  }
-
-  // ── Step 10: Update review session status ─────────────────────────────
+  // ── Step 9: Update review session status ───────────────────────────────
   const updatedReview = markSubmitted(review, app.id);
   updatedReview.status = "submitted";
 
@@ -558,7 +541,7 @@ export async function secureSubmit(input: SubmissionInput): Promise<SubmissionRe
     }
   }
 
-  // ── Step 12: Build and return final result ────────────────────────────
+  // ── Step 11: Build and return final result ────────────────────────────
   const durationMs = Math.round(performance.now() - startTime);
 
   return {
@@ -580,11 +563,32 @@ export async function secureSubmit(input: SubmissionInput): Promise<SubmissionRe
 
 /**
  * Find an existing application record that matches a review session.
+ * Tries the database first, then falls back to localStorage cache.
  */
-function findExistingApplication(review: ReviewSession): Application | null {
+async function findExistingApplication(review: ReviewSession): Promise<Application | null> {
+  // Try DB first
+  if (review.userId) {
+    try {
+      const refNum = review.finalSummary ? extractValue(review.finalSummary, REFERENCE_NUMBER_PATTERNS) : null;
+      const conditions: Prisma.ApplicationWhereInput[] = [
+        { url: review.url, title: review.opportunityTitle },
+      ];
+      if (refNum) conditions.unshift({ referenceNumber: refNum });
+
+      const dbApp = await prisma.application.findFirst({
+        where: { userId: review.userId, OR: conditions },
+      });
+      if (dbApp) return dbApp as unknown as Application;
+    } catch {
+      // DB error — fall through to localStorage
+    }
+  }
+
+  // Fall back to localStorage
   try {
-    const apps = getApplications() as Application[];
-    // Try to match by reference number, then by URL + title
+    if (typeof window === "undefined") return null;
+    const raw = localStorage.getItem("pakhelper_applications");
+    const apps: Application[] = raw ? JSON.parse(raw) : [];
     return (
       apps.find((a) => a.referenceNumber && review.finalSummary?.includes(a.referenceNumber)) ||
       apps.find((a) => a.url === review.url && a.title === review.opportunityTitle) ||

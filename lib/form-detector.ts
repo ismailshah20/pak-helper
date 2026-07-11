@@ -33,6 +33,7 @@
 
 import { BrowserEngine } from "@/lib/browser";
 import type { NavigationResult } from "@/lib/browser";
+import { logger } from "@/lib/logger";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -683,11 +684,11 @@ function log(level: "info" | "warn" | "error", message: string, meta?: Record<st
   const ts = new Date().toISOString();
   const base = `${ts} ${PREFIX} ${message}`;
   if (level === "error") {
-    console.error(base, meta ? JSON.stringify(meta, null, 0) : "");
+    logger.error(base, meta ? JSON.stringify(meta, null, 0) : "");
   } else if (level === "warn") {
-    console.warn(base, meta ? JSON.stringify(meta, null, 0) : "");
+    logger.warn(base, meta ? JSON.stringify(meta, null, 0) : "");
   } else {
-    console.log(base, meta ? JSON.stringify(meta, null, 0) : "");
+    logger.log(base, meta ? JSON.stringify(meta, null, 0) : "");
   }
 }
 

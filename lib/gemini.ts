@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 /**
  * Google Gemini API — Free AI Chat Completion
  * 
@@ -75,7 +76,7 @@ export async function callGemini(
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     return text || "Sorry, jawab nahi mila. 😊";
   } catch (err) {
-    console.error("[Gemini] Error:", err);
+    logger.error("[Gemini] Error:", err);
     throw err;
   }
 }
@@ -374,7 +375,7 @@ export async function geminiChatOpenAI(
 
     return geminiToOAIResponse(data);
   } catch (err) {
-    console.error("[Gemini] Error:", err);
+    logger.error("[Gemini] Error:", err);
     throw err;
   }
 }

@@ -28,6 +28,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { logger } from "@/lib/logger";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -136,7 +137,7 @@ export function saveBase64Files(
           const ext = getExtension(dataUrl);
           paths.push(writeTempFile(buffer, ext));
         } catch (err) {
-          console.error(`[file-upload] Failed to decode certificate:`, err);
+          logger.error(`[file-upload] Failed to decode certificate:`, err);
         }
       }
       if (paths.length > 0) result.certificates = paths;
@@ -146,7 +147,7 @@ export function saveBase64Files(
         const ext = getExtension(value);
         result[key] = writeTempFile(buffer, ext);
       } catch (err) {
-        console.error(`[file-upload] Failed to decode ${key}:`, err);
+        logger.error(`[file-upload] Failed to decode ${key}:`, err);
       }
     }
   }
@@ -180,7 +181,7 @@ export function cleanupTempFiles(files: LocalFilePaths): void {
         fs.unlinkSync(filePath);
       }
     } catch (err) {
-      console.warn(`[file-upload] Failed to clean up ${filePath}:`, err);
+      logger.warn(`[file-upload] Failed to clean up ${filePath}:`, err);
     }
   }
 }

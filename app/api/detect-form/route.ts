@@ -89,6 +89,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { detectFormsWithPlaywright } from "@/lib/form-detector";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -171,7 +172,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result, { status: httpStatus });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/detect-form] Unexpected error:", errMsg);
+    logger.error("[/api/detect-form] Unexpected error:", errMsg);
 
     return NextResponse.json(
       {

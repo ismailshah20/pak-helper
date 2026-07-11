@@ -22,6 +22,7 @@ import {
   type SubmitFormResult,
 } from "@/lib/playwrightSubmitter";
 import type { PlaywrightFillField, PlaywrightFillFiles } from "@/lib/playwrightFormFiller";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/fill-form/playwright/submit] Error:", errMsg);
+    logger.error("[/api/fill-form/playwright/submit] Error:", errMsg);
     return NextResponse.json(
       {
         success: false,

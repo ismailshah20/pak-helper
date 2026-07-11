@@ -27,8 +27,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 requests per minute per IP
+  const rateLimitResponse = checkRateLimit(req, 5);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const body = (await req.json()) as {
       token?: string;
@@ -71,7 +77,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!resetToken) {
-      console.log(
+      logger.log(
         "[/api/auth/reset-password] Invalid token:",
         `token="${trimmedToken.slice(0, 12)}..."`,
       );
@@ -83,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     // ── Check expiry ────────────────────────────────────────────────────
     if (new Date() > resetToken.expiresAt) {
-      console.log(
+      logger.log(
         "[/api/auth/reset-password] Expired token:",
         `token="${trimmedToken.slice(0, 12)}..."`,
         `| expiredAt=${resetToken.expiresAt.toISOString()}`,
@@ -96,7 +102,7 @@ export async function POST(req: NextRequest) {
 
     // ── Check if already used ───────────────────────────────────────────
     if (resetToken.used) {
-      console.log(
+      logger.log(
         "[/api/auth/reset-password] Already-used token:",
         `token="${trimmedToken.slice(0, 12)}..."`,
       );
@@ -122,7 +128,7 @@ export async function POST(req: NextRequest) {
       }),
     ]);
 
-    console.log(
+    logger.log(
       "[/api/auth/reset-password] Password reset successful:",
       `userId="${resetToken.userId}"`,
       `email="${resetToken.user.email}"`,
@@ -134,7 +140,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/auth/reset-password] Error:", errMsg);
+    logger.error("[/api/auth/reset-password] Error:", errMsg);
     return NextResponse.json(
       { success: false, message: "Something went wrong. Please try again." },
       { status: 500 },

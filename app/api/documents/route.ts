@@ -41,6 +41,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-server";
+import { logger } from "@/lib/logger";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,7 +54,7 @@ function unauthorized() {
 
 function serverError(error: unknown) {
   const errMsg = error instanceof Error ? error.message : String(error);
-  console.error("[/api/documents] Error:", errMsg);
+  logger.error("[/api/documents] Error:", errMsg);
   return NextResponse.json(
     { success: false, message: "Something went wrong. Please try again." },
     { status: 500 },

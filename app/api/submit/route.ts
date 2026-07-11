@@ -45,6 +45,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { secureSubmit } from "@/lib/submission-engine";
 import type { SubmissionInput, SubmissionResult } from "@/lib/submission-engine";
+import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // POST /api/submit
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/submit] Error:", errMsg);
+    logger.error("[/api/submit] Error:", errMsg);
 
     return NextResponse.json(
       {

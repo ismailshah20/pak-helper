@@ -6,6 +6,7 @@ import {
   searchJobs,
   searchWithClaude,
 } from "@/lib/webSearch";
+import { logger } from "@/lib/logger";
 
 // ─── POST /api/search ────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
       source,
     });
   } catch (error) {
-    console.error("[/api/search] Error:", error);
+    logger.error("[/api/search] Error:", error);
     return NextResponse.json(
       { found: false, data: "Website check nahi ho saka", source: null },
       { status: 500 }

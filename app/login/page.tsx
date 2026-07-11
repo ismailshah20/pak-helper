@@ -5,135 +5,38 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles,
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-  Loader2,
-  CheckCircle,
-  AlertCircle,
-  ArrowLeft,
-  Zap,
+  Sparkles, Mail, User, Loader2,
+  CheckCircle, AlertCircle, ArrowLeft, Zap, LogIn, UserPlus,
 } from "lucide-react";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { FormInput } from "@/components/ui/FormInput";
+import { FormPasswordInput } from "@/components/ui/FormPasswordInput";
+import { Button } from "@/components/ui/Button";
 
 type TabMode = "login" | "signup";
 
-// ─── Input Field ──────────────────────────────────────────────────────────────
-
-function InputField({
-  id,
-  label,
-  type,
-  value,
-  onChange,
-  icon: Icon,
-  placeholder,
-  error,
-}: {
-  id: string;
-  label: string;
-  type: string;
-  value: string;
-  onChange: (v: string) => void;
-  icon: typeof Mail;
-  placeholder?: string;
-  error?: string;
-}) {
-  const [show, setShow] = useState(false);
-  const isPassword = type === "password";
-  const inputType = isPassword ? (show ? "text" : "password") : type;
-
-  return (
-    <div className="space-y-1.5">
-      <label
-        htmlFor={id}
-        className="block text-xs font-semibold text-slate-300 uppercase tracking-wider"
-      >
-        {label}
-      </label>
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Icon className="w-4 h-4 text-slate-500" />
-        </div>
-        <input
-          id={id}
-          type={inputType}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          autoComplete={isPassword ? (id === "password" ? "current-password" : "new-password") : "on"}
-          className={`
-            w-full rounded-xl border bg-navy-950/60 py-2.5 pl-10 pr-10
-            text-sm text-white placeholder:text-slate-600
-            outline-none transition-all duration-200
-            ${
-              error
-                ? "border-rose-500/50 focus:border-rose-400 focus:ring-1 focus:ring-rose-400/30"
-                : "border-slate-700/80 focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/30"
-            }
-          `}
-        />
-        {isPassword && (
-          <button
-            type="button"
-            onClick={() => setShow(!show)}
-            className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-            tabIndex={-1}
-          >
-            {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        )}
-      </div>
-      {error && (
-        <motion.p
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-1 text-[11px] text-rose-400"
-        >
-          <AlertCircle className="w-3 h-3" />
-          {error}
-        </motion.p>
-      )}
-    </div>
-  );
-}
-
-// ─── Tab Button ──────────────────────────────────────────────────────────────
-
-function TabButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
+function TabButton({ active, label, icon: Icon, onClick }: {
+  active: boolean; label: string; icon: typeof LogIn; onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex-1 py-2.5 text-sm font-bold transition-all duration-300 ${
+      className={`relative flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold transition-all duration-300 ${
         active ? "text-teal-400" : "text-slate-500 hover:text-slate-300"
       }`}
     >
+      <Icon className="w-4 h-4" />
       {label}
       {active && (
         <motion.div
           layoutId="auth-tab"
-          className="absolute bottom-0 left-1/4 right-1/4 h-0.5 rounded-full bg-gradient-to-r from-teal-500 to-emerald-400"
+          className="absolute bottom-0 left-1/4 right-1/4 h-0.5 rounded-full bg-gradient-to-r from-teal-400 to-blue-400"
           transition={{ type: "spring", stiffness: 400, damping: 30 }}
         />
       )}
     </button>
   );
 }
-
-// ─── Floating Orb ────────────────────────────────────────────────────────────
 
 function FloatingOrb({ className = "" }: { className?: string }) {
   return (
@@ -147,35 +50,21 @@ function FloatingOrb({ className = "" }: { className?: string }) {
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN COMPONENT
-// ═══════════════════════════════════════════════════════════════════════════════
-
 export default function LoginPage() {
   const router = useRouter();
-
   const [mode, setMode] = useState<TabMode>("login");
-
-  // Signup fields
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
-
-  // Login fields
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-
-  // State
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // ── Validation ────────────────────────────────────────────────────────
-
   function validateSignup(): string | null {
     if (!signupEmail.trim()) return "Email is required";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail.trim().toLowerCase()))
-      return "Invalid email format";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signupEmail.trim().toLowerCase())) return "Invalid email format";
     if (!signupPassword) return "Password is required";
     if (signupPassword.length < 8) return "Password must be at least 8 characters";
     return null;
@@ -187,8 +76,6 @@ export default function LoginPage() {
     return null;
   }
 
-  // ── Submit ────────────────────────────────────────────────────────────
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -196,42 +83,24 @@ export default function LoginPage() {
 
     if (mode === "signup") {
       const validationError = validateSignup();
-      if (validationError) {
-        setError(validationError);
-        return;
-      }
+      if (validationError) { setError(validationError); return; }
     } else {
       const validationError = validateLogin();
-      if (validationError) {
-        setError(validationError);
-        return;
-      }
+      if (validationError) { setError(validationError); return; }
     }
 
     setLoading(true);
-
     try {
-      const endpoint =
-        mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
-
-      const body =
-        mode === "signup"
-          ? {
-              email: signupEmail.trim().toLowerCase(),
-              password: signupPassword,
-              name: signupName.trim() || undefined,
-            }
-          : {
-              email: loginEmail.trim().toLowerCase(),
-              password: loginPassword,
-            };
+      const endpoint = mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const body = mode === "signup"
+        ? { email: signupEmail.trim().toLowerCase(), password: signupPassword, name: signupName.trim() || undefined }
+        : { email: loginEmail.trim().toLowerCase(), password: loginPassword };
 
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-
       const data = await res.json();
 
       if (!res.ok || !data.success) {
@@ -239,13 +108,7 @@ export default function LoginPage() {
         return;
       }
 
-      setSuccess(
-        mode === "signup"
-          ? "Account created! Redirecting..."
-          : "Welcome back! Redirecting...",
-      );
-
-      // Redirect to dashboard after a brief moment
+      setSuccess(mode === "signup" ? "Account created! Redirecting..." : "Welcome back! Redirecting...");
       setTimeout(() => router.push("/dashboard"), 800);
     } catch {
       setError("Network error. Please check your connection and try again.");
@@ -254,28 +117,21 @@ export default function LoginPage() {
     }
   }
 
-  // ── Switch modes ──────────────────────────────────────────────────────
-
   function switchMode(m: TabMode) {
     setMode(m);
     setError("");
     setSuccess("");
   }
 
-  // ── Render ────────────────────────────────────────────────────────────
-
   return (
-    <div className="min-h-screen bg-navy flex flex-col relative overflow-hidden">
-      {/* Background orbs */}
+    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
       <FloatingOrb className="top-40 -left-40 w-[500px] h-[500px] bg-teal-500/5" />
       <FloatingOrb className="bottom-20 -right-40 w-[400px] h-[400px] bg-emerald-500/5" />
 
-      {/* Dot pattern overlay */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0 opacity-[0.025]"
+      <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.015]"
         style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)`,
-          backgroundSize: "32px 32px",
+          backgroundImage: `linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)`,
+          backgroundSize: "48px 48px",
         }}
       />
 
@@ -286,44 +142,32 @@ export default function LoginPage() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="w-full max-w-md"
         >
-          {/* ── Logo / Back link ──────────────────────────────────────── */}
+          {/* Top bar */}
           <div className="flex items-center justify-between mb-8">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-teal-400 transition-colors group"
-            >
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-teal-400 transition-colors group">
               <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
               Back to Home
             </Link>
-            <Link href="/" className="flex items-center gap-2 group">
-              <Sparkles className="h-5 w-5 text-teal-400 transition-transform group-hover:scale-110 group-hover:rotate-12 duration-300" />
-              <span className="text-base font-extrabold text-white tracking-tight">
-                PakHelper
-              </span>
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-500/25">
+                <Sparkles className="h-4 w-4 text-white" />
+              </div>
+              <span className="text-base font-extrabold text-white tracking-tight">PakHelper</span>
             </Link>
           </div>
 
-          {/* ── Card ──────────────────────────────────────────────────── */}
-          <div className="relative rounded-2xl border border-slate-800/80 bg-gradient-to-br from-navy-900/90 to-navy-900/40 p-6 sm:p-8 shadow-2xl overflow-hidden">
-            {/* Inner glow */}
-            <div className="absolute -top-20 -right-20 w-40 h-40 bg-teal-500/8 rounded-full blur-[80px] pointer-events-none" />
+          {/* Main card */}
+          <div className="relative rounded-2xl border border-slate-700/30 bg-slate-900/40 backdrop-blur-2xl p-6 sm:p-8 shadow-premium-lg overflow-hidden">
+            {/* Glow */}
+            <div className="absolute -top-20 -right-20 w-40 h-40 bg-teal-500/5 rounded-full blur-[80px] pointer-events-none" />
 
             <div className="relative z-10">
-              {/* ── Tabs ────────────────────────────────────────────── */}
-              <div className="flex rounded-xl border border-slate-800/60 bg-navy-950/40 p-0.5 mb-6">
-                <TabButton
-                  active={mode === "login"}
-                  label="Sign In"
-                  onClick={() => switchMode("login")}
-                />
-                <TabButton
-                  active={mode === "signup"}
-                  label="Create Account"
-                  onClick={() => switchMode("signup")}
-                />
+              {/* Tabs */}
+              <div className="flex rounded-xl border border-slate-700/30 bg-slate-800/40 p-0.5 mb-6">
+                <TabButton active={mode === "login"} label="Sign In" icon={LogIn} onClick={() => switchMode("login")} />
+                <TabButton active={mode === "signup"} label="Create Account" icon={UserPlus} onClick={() => switchMode("signup")} />
               </div>
 
-              {/* ── Success message ─────────────────────────────────── */}
               <AnimatePresence mode="wait">
                 {success && (
                   <motion.div
@@ -339,7 +183,6 @@ export default function LoginPage() {
                 )}
               </AnimatePresence>
 
-              {/* ── Error message ───────────────────────────────────── */}
               <AnimatePresence mode="wait">
                 {error && (
                   <motion.div
@@ -355,7 +198,6 @@ export default function LoginPage() {
                 )}
               </AnimatePresence>
 
-              {/* ── Form ─────────────────────────────────────────────── */}
               <AnimatePresence mode="wait">
                 <motion.form
                   key={mode}
@@ -366,90 +208,62 @@ export default function LoginPage() {
                   onSubmit={handleSubmit}
                   className="space-y-4"
                 >
-                  {/* Name — signup only */}
                   {mode === "signup" && (
-                    <InputField
-                      id="signup-name"
+                    <FormInput
                       label="Full Name"
                       type="text"
                       value={signupName}
                       onChange={setSignupName}
                       icon={User}
                       placeholder="Enter your full name"
+                      autoComplete="name"
                     />
                   )}
-
-                  {/* Email */}
-                  <InputField
-                    id={mode === "login" ? "login-email" : "signup-email"}
+                  <FormInput
                     label="Email Address"
                     type="email"
                     value={mode === "login" ? loginEmail : signupEmail}
-                    onChange={(v) =>
-                      mode === "login" ? setLoginEmail(v) : setSignupEmail(v)
-                    }
+                    onChange={(v) => mode === "login" ? setLoginEmail(v) : setSignupEmail(v)}
                     icon={Mail}
                     placeholder="you@example.com"
+                    autoComplete="email"
+                    validate={(v) => v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "Invalid email format" : undefined}
                   />
-
-                  {/* Password */}
-                  <InputField
-                    id={mode === "login" ? "login-password" : "signup-password"}
+                  <FormPasswordInput
                     label="Password"
-                    type="password"
                     value={mode === "login" ? loginPassword : signupPassword}
-                    onChange={(v) =>
-                      mode === "login" ? setLoginPassword(v) : setSignupPassword(v)
-                    }
-                    icon={Lock}
-                    placeholder={
-                      mode === "signup" ? "At least 8 characters" : "Enter your password"
-                    }
+                    onChange={(v) => mode === "login" ? setLoginPassword(v) : setSignupPassword(v)}
+                    placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    showStrength={mode === "signup"}
+                    hint={mode === "signup" ? "Use 8+ characters with letters, numbers & symbols" : undefined}
                   />
 
-                  {/* Forgot password link — login only */}
                   {mode === "login" && (
                     <div className="text-right -mt-2">
-                      <Link
-                        href="/forgot-password"
-                        className="text-[11px] font-semibold text-slate-500 hover:text-teal-400 transition-colors underline underline-offset-2"
-                      >
+                      <Link href="/forgot-password" className="text-[11px] font-semibold text-slate-500 hover:text-teal-400 transition-colors underline underline-offset-2">
                         Forgot Password?
                       </Link>
                     </div>
                   )}
 
-                  {/* Submit */}
-                  <button
+                  <Button
                     type="submit"
-                    disabled={loading}
-                    className="w-full relative inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-teal-600/25 hover:shadow-teal-500/40 hover:from-teal-500 hover:to-teal-400 transition-all duration-300 active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:active:scale-100"
+                    variant="gradient"
+                    size="xl"
+                    icon={Zap}
+                    loading={loading}
+                    fullWidth
                   >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{mode === "signup" ? "Creating account..." : "Signing in..."}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-4 h-4" />
-                        <span>{mode === "signup" ? "Create Account" : "Sign In"}</span>
-                      </>
-                    )}
-                  </button>
+                    {mode === "signup" ? "Create Account" : "Sign In"}
+                  </Button>
 
-                  {/* Divider + hint */}
                   {mode === "signup" && (
-                    <p className="text-[10px] text-slate-600 text-center leading-relaxed">
+                    <p className="text-[10px] text-slate-500 text-center leading-relaxed">
                       By creating an account, you agree to our{" "}
-                      <Link href="/terms" className="text-teal-400 hover:text-teal-300 underline underline-offset-2">
-                        Terms of Service
-                      </Link>{" "}
+                      <Link href="/terms" className="text-teal-400 hover:text-teal-300 underline underline-offset-2">Terms of Service</Link>{" "}
                       and{" "}
-                      <Link href="/privacy" className="text-teal-400 hover:text-teal-300 underline underline-offset-2">
-                        Privacy Policy
-                      </Link>
-                      .
+                      <Link href="/privacy" className="text-teal-400 hover:text-teal-300 underline underline-offset-2">Privacy Policy</Link>.
                     </p>
                   )}
                 </motion.form>
@@ -457,10 +271,9 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* ── Footer hint ──────────────────────────────────────────── */}
-          <p className="text-center text-xs text-slate-600 mt-6">
+          <p className="text-center text-xs text-slate-500 mt-6">
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-teal-500/60" />
+              <Sparkles className="w-3 h-3 text-teal-400/60" />
               Powered by PakHelper AI
             </span>
           </p>

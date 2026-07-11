@@ -15,6 +15,7 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
 import { youSearch } from "./youSearch";
+import { logger } from "@/lib/logger";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36";
@@ -129,7 +130,7 @@ async function actualPlaywrightSearch(query: string): Promise<SearchResponse> {
       await browser.close().catch(() => {});
     }
   } catch (err) {
-    console.error("[webSearchApi] Playwright search failed:", err instanceof Error ? err.message : err);
+    logger.error("[webSearchApi] Playwright search failed:", err instanceof Error ? err.message : err);
     return { answer: "", results: [] };
   }
 }
@@ -149,7 +150,7 @@ async function cheerioDuckDuckGoSearch(query: string): Promise<SearchResponse> {
     });
 
     if (html.includes("anomaly-modal") || html.includes("challenge-form")) {
-      console.log("[webSearchApi] Cheerio DDG: CAPTCHA challenge");
+      logger.log("[webSearchApi] Cheerio DDG: CAPTCHA challenge");
       return { answer: "", results: [] };
     }
 
@@ -188,7 +189,7 @@ async function cheerioDuckDuckGoSearch(query: string): Promise<SearchResponse> {
 
     return { answer, results: results.slice(0, 5) };
   } catch (err) {
-    console.error("[webSearchApi] Cheerio DDG failed:", err instanceof Error ? err.message : err);
+    logger.error("[webSearchApi] Cheerio DDG failed:", err instanceof Error ? err.message : err);
     return { answer: "", results: [] };
   }
 }
@@ -207,7 +208,7 @@ async function googleSearch(query: string): Promise<SearchResponse> {
     });
 
     if (html.includes("sorry") || html.includes("captcha") || html.includes("unusual traffic")) {
-      console.log("[webSearchApi] Google CAPTCHA block");
+      logger.log("[webSearchApi] Google CAPTCHA block");
       return { answer: "", results: [] };
     }
 
@@ -239,7 +240,7 @@ async function googleSearch(query: string): Promise<SearchResponse> {
 
     return { answer: "", results: [] };
   } catch (err) {
-    console.error("[webSearchApi] Google search failed:", err instanceof Error ? err.message : err);
+    logger.error("[webSearchApi] Google search failed:", err instanceof Error ? err.message : err);
     return { answer: "", results: [] };
   }
 }
@@ -252,37 +253,37 @@ async function googleSearch(query: string): Promise<SearchResponse> {
  */
 export async function webSearchWithFallback(query: string): Promise<SearchResponse> {
   // ── Tier 1: Playwright DuckDuckGo (real browser, bypasses CAPTCHA) ──
-  console.log(`[webSearchApi] Trying Playwright DDG for: ${query.slice(0, 60)}...`);
+  logger.log(`[webSearchApi] Trying Playwright DDG for: ${query.slice(0, 60)}...`);
   const playwrightResult = await playwrightDuckDuckGoSearch(query);
   if (playwrightResult.results.length > 0) {
-    console.log(`[webSearchApi] Playwright DDG: ${playwrightResult.results.length} results ✅`);
+    logger.log(`[webSearchApi] Playwright DDG: ${playwrightResult.results.length} results ✅`);
     return playwrightResult;
   }
 
   // ── Tier 2: You.com API ──
   if (process.env.YOUCOM_API_KEY) {
-    console.log("[webSearchApi] Trying You.com...");
+    logger.log("[webSearchApi] Trying You.com...");
     const youResult = await youSearch(query);
     if (youResult.results.length > 0) {
-      console.log(`[webSearchApi] You.com: ${youResult.results.length} results ✅`);
+      logger.log(`[webSearchApi] You.com: ${youResult.results.length} results ✅`);
       return youResult;
     }
   }
 
   // ── Tier 3: Cheerio DuckDuckGo (scraping fallback) ──
-  console.log("[webSearchApi] Trying Cheerio DDG...");
+  logger.log("[webSearchApi] Trying Cheerio DDG...");
   const cheerioResult = await cheerioDuckDuckGoSearch(query);
   if (cheerioResult.results.length > 0) {
     return cheerioResult;
   }
 
   // ── Tier 4: Google scraping (last resort) ──
-  console.log("[webSearchApi] Trying Google...");
+  logger.log("[webSearchApi] Trying Google...");
   const googleResult = await googleSearch(query);
   if (googleResult.results.length > 0) {
     return googleResult;
   }
 
-  console.log("[webSearchApi] All search tiers failed");
+  logger.log("[webSearchApi] All search tiers failed");
   return { answer: "No search results found.", results: [] };
 }

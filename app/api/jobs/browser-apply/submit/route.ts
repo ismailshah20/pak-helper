@@ -44,6 +44,7 @@ import { saveBase64Files, cleanupTempFiles } from "@/lib/file-upload";
 import type { LocalFilePaths } from "@/lib/file-upload";
 import { secureSubmit } from "@/lib/submission-engine";
 import type { SubmissionInput } from "@/lib/submission-engine";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   let tempFiles: LocalFilePaths | null = null;
@@ -53,8 +54,8 @@ export async function POST(req: NextRequest) {
     const { jobUrl, allFields, files: rawFiles, pageTitle, reviewId } = body;
 
     // ── DEBUG: Log the complete request body ────────────────────────────────
-    console.log("[/api/jobs/browser-apply/submit] Request body:", JSON.stringify(body, null, 2));
-    console.log("[/api/jobs/browser-apply/submit] Validation checks:", {
+    logger.log("[/api/jobs/browser-apply/submit] Request body:", JSON.stringify(body, null, 2));
+    logger.log("[/api/jobs/browser-apply/submit] Validation checks:", {
       hasJobUrl: typeof jobUrl === "string" && jobUrl.trim().length > 0,
       jobUrlValue: jobUrl,
       hasAllFields: Array.isArray(allFields),
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
         });
       } catch (secureErr) {
         const msg = secureErr instanceof Error ? secureErr.message : String(secureErr);
-        console.error("[Submit] secureSubmit failed:", msg);
+        logger.error("[Submit] secureSubmit failed:", msg);
         // Fall through to legacy path on error
       }
     }
@@ -182,7 +183,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/jobs/browser-apply/submit] Error:", errMsg);
+    logger.error("[/api/jobs/browser-apply/submit] Error:", errMsg);
     return NextResponse.json(
       {
         success: false,

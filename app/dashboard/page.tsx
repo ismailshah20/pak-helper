@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Dashboard from "@/components/Dashboard";
+import DashboardComponent from "@/components/Dashboard";
 
 export const metadata: Metadata = {
   title: "Dashboard — PakHelper AI",
-  description: "Apna personal dashboard — stats, activity, aur quick actions ek jagah",
+  description: "Your personal dashboard — stats, activity, and quick actions in one place",
 };
 
 export default function DashboardPage() {
-  return <Dashboard />;
+  return <DashboardComponent />;
 }

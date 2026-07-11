@@ -55,6 +55,7 @@ import {
   regenerateAIAnswer,
   markSubmitted,
 } from "@/lib/review-engine";
+import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // POST /api/review
@@ -134,7 +135,7 @@ export async function POST(req: NextRequest) {
             });
           }
         } catch (dbErr) {
-          console.error("[ReviewAPI] Failed to save approval to DB:", dbErr);
+          logger.error("[ReviewAPI] Failed to save approval to DB:", dbErr);
         }
         break;
       }
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest) {
             });
           }
         } catch (dbErr) {
-          console.error("[ReviewAPI] Failed to save submission to DB:", dbErr);
+          logger.error("[ReviewAPI] Failed to save submission to DB:", dbErr);
         }
         break;
       }
@@ -196,7 +197,7 @@ export async function POST(req: NextRequest) {
             });
           }
         } catch (dbErr) {
-          console.error("[ReviewAPI] Failed to save cancellation to DB:", dbErr);
+          logger.error("[ReviewAPI] Failed to save cancellation to DB:", dbErr);
         }
         break;
       }
@@ -286,7 +287,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/review] Error:", errMsg);
+    logger.error("[/api/review] Error:", errMsg);
 
     return NextResponse.json(
       { success: false, error: errMsg },

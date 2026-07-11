@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { motion, useInView, useMotionValue, useSpring, AnimatePresence } from "framer-motion";
+import { motion, useInView, AnimatePresence } from "framer-motion";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import {
@@ -19,10 +19,13 @@ import {
   CreditCard,
   Clock,
   ThumbsUp,
-  FileCheck,
   Users,
   Star,
   Shield,
+  Zap,
+  ChevronRight,
+  Brain,
+  Bot,
 } from "lucide-react";
 
 // ─── Animated Counter ──────────────────────────────────────────────────────────
@@ -55,55 +58,16 @@ function Counter({ value, suffix = "", prefix = "" }: { value: number; suffix?: 
   );
 }
 
-// ─── Tilt Card ────────────────────────────────────────────────────────────────
-function TiltCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0.5);
-  const y = useMotionValue(0.5);
-  const springX = useSpring(x, { stiffness: 150, damping: 15 });
-  const springY = useSpring(y, { stiffness: 150, damping: 15 });
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    x.set((e.clientX - rect.left) / rect.width);
-    y.set((e.clientY - rect.top) / rect.height);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0.5);
-    y.set(0.5);
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        transformStyle: "preserve-3d",
-        transform: `perspective(800px) rotateX(${(0.5 - springY.get()) * 8}deg) rotateY(${(springX.get() - 0.5) * 8}deg)`,
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 // ─── Floating Orb ─────────────────────────────────────────────────────────────
 function FloatingOrb({ className = "" }: { className?: string }) {
-  // Server and initial client render use fixed defaults so they match.
-  // Real randomisation kicks in after mount via useEffect.
   const [animStyle, setAnimStyle] = useState<React.CSSProperties>({
-    animation: "float 4s ease-in-out infinite",
+    animation: "float 6s ease-in-out infinite",
     animationDelay: "0s",
   });
 
   useEffect(() => {
     setAnimStyle({
-      animation: `float ${3 + Math.random() * 2}s ease-in-out infinite`,
+      animation: `float ${5 + Math.random() * 3}s ease-in-out infinite`,
       animationDelay: `${Math.random() * 2}s`,
     });
   }, []);
@@ -116,18 +80,18 @@ function FloatingOrb({ className = "" }: { className?: string }) {
   );
 }
 
-// ─── Gradient Shine Text ──────────────────────────────────────────────────────
+// ─── Gradient Text ────────────────────────────────────────────────────────────
 function GradientText({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <span
-      className={`bg-gradient-to-r from-teal-400 via-emerald-400 to-teal-300 bg-clip-text text-transparent bg-[length:200%_auto] animate-shimmer ${className}`}
+      className={`bg-gradient-to-r from-primary via-blue-400 to-indigo-400 bg-clip-text text-transparent bg-[length:200%_auto] animate-shimmer ${className}`}
     >
       {children}
     </span>
   );
 }
 
-// ─── Container variants (reused) ──────────────────────────────────────────────
+// ─── Container variants ──────────────────────────────────────────────────────
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -154,6 +118,68 @@ const sectionHeaderVariants = {
   },
 };
 
+// ─── Feature Card ─────────────────────────────────────────────────────────────
+function FeatureCard({
+  icon: Icon,
+  title,
+  desc,
+  badge,
+  gradient,
+  index,
+}: {
+  icon: typeof Sparkles;
+  title: string;
+  desc: string;
+  badge: string;
+  gradient: string;
+  index: number;
+}) {
+  return (
+    <motion.div
+      variants={itemVariants}
+      className="group relative"
+    >
+      <div className="relative h-full rounded-xl border border-[rgba(255,255,255,0.08)] bg-card/40 backdrop-blur-xl p-6 shadow-premium hover:shadow-premium-lg transition-all duration-500 flex flex-col justify-between overflow-hidden hover:border-primary/20 hover:-translate-y-1">
+        {/* Hover gradient overlay */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+
+        {/* Content */}
+        <div className="relative z-10 space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="h-11 w-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary/20 transition-all duration-300">
+              <Icon className="h-5 w-5" />
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-surface text-[#94A3B8] border border-[rgba(255,255,255,0.08)]">
+              {badge}
+            </span>
+          </div>
+
+          <h3 className="font-bold text-base text-white group-hover:text-primary transition-colors duration-300">
+            {title}
+          </h3>
+
+          <p className="text-xs text-[#94A3B8] leading-relaxed group-hover:text-[#CBD5E1] transition-colors duration-300">
+            {desc}
+          </p>
+        </div>
+
+        <div className="relative z-10 mt-6 pt-3 border-t border-[rgba(255,255,255,0.06)]">
+          <Link
+            href="/chat"
+            className="inline-flex items-center gap-1 text-xs font-bold text-primary group/link hover:text-blue-300 transition-colors"
+          >
+            <span>Get Started</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover/link:translate-x-1 duration-200" />
+          </Link>
+        </div>
+
+        {/* Corner glow */}
+        <div className="absolute -top-10 -right-10 w-20 h-20 bg-primary/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Home() {
   const stats = [
     { label: "Active Users", value: 50000, suffix: "+", icon: Users },
@@ -168,28 +194,28 @@ export default function Home() {
       desc: "Autofill and check NADRA renewal forms, CNIC modifications and verification guidelines instantly.",
       icon: UserCheck,
       badge: "Govt",
-      gradient: "from-teal-500/10 to-teal-600/5",
+      gradient: "from-primary/10 to-blue-600/5",
     },
     {
       title: "University Admissions",
       desc: "Simplify long university registration forms (NUST, FAST, HEC) with a single-click autofill.",
       icon: BookOpen,
       badge: "Edu",
-      gradient: "from-blue-500/10 to-blue-600/5",
+      gradient: "from-blue-500/10 to-indigo-600/5",
     },
     {
       title: "Passport Application Guide",
       desc: "AI-assisted filling for passport applications, tracking, fee payments, and appointment schedules.",
       icon: Globe,
       badge: "Govt",
-      gradient: "from-emerald-500/10 to-emerald-600/5",
+      gradient: "from-success/10 to-emerald-600/5",
     },
     {
       title: "Tax Return & FBR Filing",
       desc: "Simplified filing guide and auto-populated fields for IRS tax forms and local FBR tax returns.",
       icon: CreditCard,
       badge: "Finance",
-      gradient: "from-amber-500/10 to-amber-600/5",
+      gradient: "from-warning/10 to-amber-600/5",
     },
     {
       title: "Jobs Search Aggregator",
@@ -223,26 +249,26 @@ export default function Home() {
 
   const steps = [
     {
-      title: "Profile Banayein",
-      desc: "Apni basic detail, education aur documents upload karein. Profile sirf ek baar banani hoti hai.",
+      title: "Create Your Profile",
+      desc: "Upload your basic details, education, and documents once.",
       icon: UserCheck,
       step: "01",
     },
     {
-      title: "Task Select Karein",
-      desc: "Jo kaam karna chahte hain (CV building, job apply, ya NADRA/Uni form filling) select karein.",
-      icon: Sparkles,
+      title: "Select Your Task",
+      desc: "Choose what you need — CV building, job apply, or form filling.",
+      icon: Bot,
       step: "02",
     },
     {
-      title: "AI Form Fill Karey",
-      desc: "Hamara advanced AI system automatically online fields ko match karke form fill kardega.",
-      icon: FileCheck,
+      title: "AI Fills Everything",
+      desc: "Our advanced AI automatically matches and fills online fields.",
+      icon: Brain,
       step: "03",
     },
     {
-      title: "Submit Karein",
-      desc: "Review karein aur finalize karke apna forms submittals complete karein. Easy and fast!",
+      title: "Review & Submit",
+      desc: "Review, finalize, and submit your forms. Easy and fast!",
       icon: CheckCircle,
       step: "04",
     },
@@ -250,12 +276,12 @@ export default function Home() {
 
   const testimonials = [
     {
-      quote: "Mera Passport renewal form sirf 5 mint me complete hogya. PakHelper ne data autofill kiya, manual input ki zaroorat hi nahi pari!",
+      quote: "My passport renewal form was completed in 5 minutes. PakHelper auto-filled everything — no manual input needed!",
       author: "Zeeshan Ahmed",
       role: "Freelance Graphic Designer, Lahore",
     },
     {
-      quote: "University application forms fill karna hamesha se headache raha hai. Fast & NUST ke forms me isne bohot help ki. highly recommended!",
+      quote: "University application forms have always been a headache. FAST & NUST forms were so easy with this. Highly recommended!",
       author: "Ayesha Malik",
       role: "BSCS Student, Karachi",
     },
@@ -267,20 +293,19 @@ export default function Home() {
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-navy transition-colors duration-300 relative overflow-x-hidden">
+    <div className="flex flex-col min-h-screen bg-background transition-colors duration-300 relative overflow-x-hidden">
       <Header />
 
       {/* ── Background orbs ───────────────────────────────────────────── */}
-      <FloatingOrb className="top-40 -left-40 w-[500px] h-[500px] bg-teal-500/5" />
-      <FloatingOrb className="top-1/3 -right-40 w-[400px] h-[400px] bg-emerald-500/5" />
+      <FloatingOrb className="top-40 -left-40 w-[500px] h-[500px] bg-primary/5" />
+      <FloatingOrb className="top-1/3 -right-40 w-[400px] h-[400px] bg-success/5" />
 
       {/* ══════════════════════════════════════════════════════════════════
          HERO SECTION
       ══════════════════════════════════════════════════════════════════ */}
       <section className="relative py-28 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        {/* Animated gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-b from-navy via-navy/95 to-navy/80 animate-gradient-shift opacity-50" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(ellipse_at_center,rgba(13,148,136,0.08)_0%,rgba(5,150,105,0.05)_50%,transparent_100%)] rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-background/95 to-background/80 animate-gradient-shift opacity-50" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.08)_0%,rgba(16,185,129,0.05)_50%,transparent_100%)] rounded-full blur-[120px] pointer-events-none" />
 
         <div className="mx-auto max-w-7xl relative z-10 text-center space-y-10">
           {/* Badge */}
@@ -289,9 +314,9 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold uppercase tracking-wider animate-glow-pulse">
+            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Pakistan Ka Pehla AI Assistant</span>
+              <span>Pakistan&apos;s First AI Assistant</span>
             </div>
           </motion.div>
 
@@ -302,15 +327,16 @@ export default function Home() {
             transition={{ delay: 0.15, duration: 0.6 }}
             className="space-y-4"
           >
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1]">
-              Pakistan Ka Pehla <br />
-              <GradientText>AI Assistant</GradientText>
+            <h1 className="text-hero text-white tracking-tight leading-[1.1]">
+              Your AI Assistant <br />
+              for <GradientText>Everything</GradientText>
             </h1>
-            <p className="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              CNIC, Jobs, Forms, CV — <span className="text-teal-400 font-semibold">sab AI kare</span>
+            <p className="text-body text-[#94A3B8] max-w-2xl mx-auto leading-relaxed">
+              CNIC, Jobs, Forms, CV —{" "}
+              <span className="text-primary font-semibold">all done by AI</span>
             </p>
-            <p className="text-sm text-slate-500 max-w-xl mx-auto">
-              Roman Urdu mein baat karo aur apne sare government aur career kaam karwaye.
+            <p className="text-caption text-[#64748B] max-w-xl mx-auto">
+              Chat in your language and get all your government and career tasks done.
             </p>
           </motion.div>
 
@@ -323,7 +349,7 @@ export default function Home() {
           >
             <Link
               href="/chat"
-              className="group relative inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 px-8 py-4 text-base font-bold text-white shadow-xl shadow-teal-600/30 hover:shadow-teal-500/50 transition-all duration-300 hover:scale-105 active:scale-95 overflow-hidden"
+              className="group relative inline-flex items-center gap-2.5 rounded-xl bg-primary hover:bg-primary-hover px-8 py-4 text-[15px] font-semibold text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all duration-300 hover:scale-105 active:scale-95 overflow-hidden"
             >
               <span className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <Sparkles className="h-5 w-5 transition-transform group-hover:rotate-12 duration-300" />
@@ -333,10 +359,10 @@ export default function Home() {
 
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-white/5 px-8 py-4 text-base font-semibold text-slate-200 hover:bg-white/10 hover:border-teal-500/50 transition-all duration-300 active:scale-95"
+              className="btn-secondary"
             >
-              <Star className="h-5 w-5 text-teal-400" />
-              <span>Pricing Dekho</span>
+              <Star className="h-5 w-5 text-primary" />
+              <span>View Pricing</span>
             </Link>
           </motion.div>
 
@@ -352,17 +378,17 @@ export default function Home() {
               return (
                 <div
                   key={idx}
-                  className="group relative rounded-2xl border border-slate-800/80 bg-navy-900/50 p-5 text-center space-y-2 hover:border-teal-500/30 transition-all duration-500 hover:shadow-lg hover:shadow-teal-500/5"
+                  className="group relative rounded-xl border border-[rgba(255,255,255,0.08)] bg-card/40 backdrop-blur-xl p-5 text-center space-y-2 hover:border-primary/30 transition-all duration-500 hover:shadow-glow-teal"
                 >
                   <div className="flex justify-center">
-                    <div className="p-2 rounded-xl bg-teal-500/10 border border-teal-500/20 group-hover:bg-teal-500/20 transition-colors duration-300">
-                      <Icon className="h-5 w-5 text-teal-400" />
+                    <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 group-hover:bg-primary/20 transition-colors duration-300">
+                      <Icon className="h-5 w-5 text-primary" />
                     </div>
                   </div>
                   <div className="text-2xl sm:text-3xl font-extrabold text-white">
                     <Counter value={stat.value} suffix={stat.suffix || ""} />
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <div className="text-[11px] font-semibold text-[#94A3B8] uppercase tracking-wider">
                     {stat.label}
                   </div>
                 </div>
@@ -375,9 +401,9 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════════════════════
          FEATURES SECTION
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50 relative overflow-hidden">
-        <FloatingOrb className="top-20 right-20 w-60 h-60 bg-teal-500/5" />
-        <FloatingOrb className="bottom-20 left-20 w-60 h-60 bg-emerald-500/5" />
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-[rgba(255,255,255,0.06)] relative overflow-hidden">
+        <FloatingOrb className="top-20 right-20 w-60 h-60 bg-primary/5" />
+        <FloatingOrb className="bottom-20 left-20 w-60 h-60 bg-success/5" />
 
         <div className="mx-auto max-w-7xl space-y-14 relative z-10">
           <motion.div
@@ -387,15 +413,16 @@ export default function Home() {
             viewport={{ once: true }}
             className="text-center max-w-2xl mx-auto space-y-3"
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
               <Shield className="h-3 w-3" />
               <span>8 Premium Features</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Har Problem Ka <GradientText>Ek Hi Solution</GradientText>
+            <h2 className="text-heading text-white tracking-tight">
+              Everything You Need,{" "}
+              <GradientText>One Solution</GradientText>
             </h2>
-            <p className="text-sm text-slate-400">
-              Pakistani market aur government systems ke mutabiq design kiye gaye feature sets.
+            <p className="text-caption text-[#94A3B8]">
+              Feature sets designed specifically for the Pakistani market and government systems.
             </p>
           </motion.div>
 
@@ -406,56 +433,9 @@ export default function Home() {
             viewport={{ once: true, margin: "-100px" }}
             className="grid gap-5 md:grid-cols-2 lg:grid-cols-4"
           >
-            {features.map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <motion.div
-                  key={idx}
-                  variants={itemVariants}
-                  className="group relative"
-                >
-                  <TiltCard className="h-full">
-                    <div className="relative h-full rounded-2xl border border-slate-800/80 bg-gradient-to-br from-navy-900/80 to-navy-900/40 p-6 shadow-lg hover:shadow-xl transition-all duration-500 flex flex-col justify-between overflow-hidden">
-                      {/* Hover gradient overlay */}
-                      <div className={`absolute inset-0 bg-gradient-to-br ${feat.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-                      {/* Content */}
-                      <div className="relative z-10 space-y-4">
-                        <div className="flex justify-between items-center">
-                          <div className="h-11 w-11 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 group-hover:scale-110 group-hover:bg-teal-500/20 transition-all duration-300">
-                            <Icon className="h-5 w-5" />
-                          </div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/50">
-                            {feat.badge}
-                          </span>
-                        </div>
-
-                        <h3 className="font-bold text-base text-white group-hover:text-teal-300 transition-colors duration-300">
-                          {feat.title}
-                        </h3>
-
-                        <p className="text-xs text-slate-400 leading-relaxed group-hover:text-slate-300 transition-colors duration-300">
-                          {feat.desc}
-                        </p>
-                      </div>
-
-                      <div className="relative z-10 mt-6 pt-3 border-t border-slate-800/50">
-                        <Link
-                          href="/chat"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-teal-400 group/link hover:text-teal-300 transition-colors"
-                        >
-                          <span>Access Helper</span>
-                          <ArrowRight className="h-3 w-3 transition-transform group-hover/link:translate-x-1 duration-200" />
-                        </Link>
-                      </div>
-
-                      {/* Corner glow */}
-                      <div className="absolute -top-10 -right-10 w-20 h-20 bg-teal-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    </div>
-                  </TiltCard>
-                </motion.div>
-              );
-            })}
+            {features.map((feat, idx) => (
+              <FeatureCard key={idx} {...feat} index={idx} />
+            ))}
           </motion.div>
         </div>
       </section>
@@ -463,8 +443,8 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════════════════════
          HOW IT WORKS
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 border-y border-slate-800/50 relative overflow-hidden">
-        <FloatingOrb className="top-1/3 left-1/4 w-72 h-72 bg-teal-500/5" />
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-y border-[rgba(255,255,255,0.06)] relative overflow-hidden">
+        <FloatingOrb className="top-1/3 left-1/4 w-72 h-72 bg-primary/5" />
 
         <div className="mx-auto max-w-7xl space-y-16 relative z-10">
           <motion.div
@@ -474,21 +454,20 @@ export default function Home() {
             viewport={{ once: true }}
             className="text-center max-w-2xl mx-auto space-y-3"
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
               <Sparkles className="h-3 w-3" />
               <span>Simple Process</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Kaise <GradientText>Kaam Karta Hai?</GradientText>
+            <h2 className="text-heading text-white tracking-tight">
+              How It <GradientText>Works</GradientText>
             </h2>
-            <p className="text-sm text-slate-400">
-              PakHelper se apna kaam karwana nihayat asaan hai. Sirf 4 steps follow karein.
+            <p className="text-caption text-[#94A3B8]">
+              Getting your work done with PakHelper is incredibly easy. Just follow 4 steps.
             </p>
           </motion.div>
 
           <div className="grid gap-6 md:grid-cols-4 relative">
-            {/* Connecting line */}
-            <div className="hidden md:block absolute top-16 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-teal-500/30 to-transparent" />
+            <div className="hidden md:block absolute top-16 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
 
             {steps.map((step, idx) => {
               const Icon = step.icon;
@@ -501,20 +480,19 @@ export default function Home() {
                   transition={{ delay: idx * 0.12, duration: 0.5, ease: "easeOut" }}
                   className="relative group"
                 >
-                  <div className="relative bg-gradient-to-b from-navy-900/90 to-navy-900/40 border border-slate-800/80 rounded-2xl p-7 space-y-4 hover:border-teal-500/40 transition-all duration-500 h-full hover:shadow-lg hover:shadow-teal-500/5">
-                    {/* Step number */}
-                    <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-teal-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-lg shadow-teal-600/30">
+                  <div className="relative bg-card/40 backdrop-blur-xl border border-[rgba(255,255,255,0.08)] rounded-xl p-7 space-y-4 hover:border-primary/40 transition-all duration-500 h-full hover:shadow-premium">
+                    <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-primary text-white text-[10px] font-extrabold flex items-center justify-center shadow-lg shadow-primary/30">
                       {step.step}
                     </div>
 
-                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white flex items-center justify-center shadow-xl shadow-teal-600/20 group-hover:scale-110 transition-transform duration-300">
+                    <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-primary to-blue-600 text-white flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-300">
                       <Icon className="h-6 w-6" />
                     </div>
 
                     <h3 className="font-bold text-lg text-white">
                       {step.title}
                     </h3>
-                    <p className="text-xs text-slate-400 leading-relaxed group-hover:text-slate-300 transition-colors duration-300">
+                    <p className="text-caption text-[#94A3B8] leading-relaxed group-hover:text-[#CBD5E1] transition-colors duration-300">
                       {step.desc}
                     </p>
                   </div>
@@ -529,7 +507,7 @@ export default function Home() {
          TESTIMONIALS
       ══════════════════════════════════════════════════════════════════ */}
       <section className="py-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <FloatingOrb className="top-40 -right-20 w-80 h-80 bg-emerald-500/5" />
+        <FloatingOrb className="top-40 -right-20 w-80 h-80 bg-success/5" />
 
         <div className="mx-auto max-w-7xl space-y-14 relative z-10">
           <motion.div
@@ -539,15 +517,15 @@ export default function Home() {
             viewport={{ once: true }}
             className="text-center max-w-2xl mx-auto space-y-3"
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
               <Star className="h-3 w-3" />
               <span>Testimonials</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Log Kya <GradientText>Kehte Hain?</GradientText>
+            <h2 className="text-heading text-white tracking-tight">
+              What People <GradientText>Say</GradientText>
             </h2>
-            <p className="text-sm text-slate-400">
-              Hazaaroon Pakistani professionals aur graduates PakHelper ka istemal kar rahe hain.
+            <p className="text-caption text-[#94A3B8]">
+              Thousands of Pakistani professionals and graduates are using PakHelper.
             </p>
           </motion.div>
 
@@ -559,29 +537,27 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ delay: idx * 0.1, duration: 0.5 }}
+                className="group"
               >
-                <TiltCard className="h-full">
-                  <div className="h-full rounded-2xl border border-slate-800/80 bg-gradient-to-b from-navy-900/80 to-navy-900/40 p-7 shadow-lg hover:shadow-xl transition-all duration-500 flex flex-col justify-between hover:border-teal-500/30">
-                    {/* Quote marks */}
-                    <div className="text-4xl font-serif text-teal-500/30 leading-none mb-2">&ldquo;</div>
+                <div className="h-full rounded-xl border border-[rgba(255,255,255,0.08)] bg-card/40 backdrop-blur-xl p-7 shadow-premium hover:shadow-premium-lg transition-all duration-500 flex flex-col justify-between hover:border-primary/30 hover:-translate-y-1">
+                  <div className="text-4xl font-serif text-primary/30 leading-none mb-2">&ldquo;</div>
 
-                    <p className="text-sm text-slate-300 leading-relaxed italic flex-grow">
-                      {test.quote}
-                    </p>
+                  <p className="text-caption text-[#CBD5E1] leading-relaxed italic flex-grow">
+                    {test.quote}
+                  </p>
 
-                    <div className="mt-6 pt-4 border-t border-slate-800/50">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-xs font-bold">
-                          {test.author.split(" ").map(w => w[0]).join("").slice(0, 2)}
-                        </div>
-                        <div>
-                          <h5 className="font-bold text-sm text-white">{test.author}</h5>
-                          <span className="text-[11px] text-teal-400 font-medium">{test.role}</span>
-                        </div>
+                  <div className="mt-6 pt-4 border-t border-[rgba(255,255,255,0.06)]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                        {test.author.split(" ").map(w => w[0]).join("").slice(0, 2)}
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-sm text-white">{test.author}</h5>
+                        <span className="text-[11px] text-primary font-medium">{test.role}</span>
                       </div>
                     </div>
                   </div>
-                </TiltCard>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -591,9 +567,9 @@ export default function Home() {
       {/* ══════════════════════════════════════════════════════════════════
          CTA SECTION
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-slate-800/50 relative overflow-hidden">
-        <FloatingOrb className="top-1/2 left-1/3 w-96 h-96 bg-teal-500/5" />
-        <FloatingOrb className="top-1/3 right-1/4 w-64 h-64 bg-emerald-500/5" />
+      <section className="py-28 px-4 sm:px-6 lg:px-8 border-t border-[rgba(255,255,255,0.06)] relative overflow-hidden">
+        <FloatingOrb className="top-1/2 left-1/3 w-96 h-96 bg-primary/5" />
+        <FloatingOrb className="top-1/3 right-1/4 w-64 h-64 bg-success/5" />
 
         <motion.div
           initial={{ opacity: 0, y: 40 }}
@@ -601,42 +577,41 @@ export default function Home() {
           viewport={{ once: true }}
           className="mx-auto max-w-5xl relative z-10"
         >
-          <div className="relative rounded-3xl border border-slate-800/80 bg-gradient-to-br from-navy-900 via-navy-900/80 to-navy-900/60 p-8 sm:p-14 shadow-2xl text-center space-y-8 overflow-hidden">
-            {/* Glow orbs inside card */}
-            <div className="absolute -top-40 -right-40 w-80 h-80 bg-teal-500/8 rounded-full blur-[100px]" />
-            <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-emerald-500/8 rounded-full blur-[100px]" />
+          <div className="relative rounded-xl border border-[rgba(255,255,255,0.08)] bg-card/30 backdrop-blur-2xl p-8 sm:p-14 shadow-premium-lg text-center space-y-8 overflow-hidden">
+            <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/5 rounded-full blur-[100px]" />
+            <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-success/5 rounded-full blur-[100px]" />
 
             <div className="relative z-10 space-y-5 max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold uppercase tracking-wider animate-glow-pulse">
-                <Sparkles className="h-3.5 w-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
+                <Zap className="h-3.5 w-3.5" />
                 <span>Free Tier Available</span>
               </div>
 
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
-                Shuru Karein <GradientText>Muft Mein</GradientText>
+                Start <GradientText>Free</GradientText>
                 <br />
-                Scale Karein Pro Ke Sath
+                Scale with Pro
               </h2>
 
-              <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-lg mx-auto">
-                Basic tier hamesha free rahega. Unlimited jobs, auto-applying, aur Claude access chahiye to Pro select karein.
+              <p className="text-caption sm:text-body text-[#94A3B8] leading-relaxed max-w-lg mx-auto">
+                Basic tier is always free. Unlimited jobs, auto-applying, and Claude access — choose Pro.
               </p>
             </div>
 
             <div className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/pricing"
-                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 px-8 py-4 text-sm font-bold text-white shadow-xl shadow-teal-600/30 hover:shadow-teal-500/50 transition-all duration-300 hover:scale-105 active:scale-95"
+                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover px-8 py-4 text-[15px] font-semibold text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all duration-300 hover:scale-105 active:scale-95"
               >
-                <span>Pricing Plans Dekhein</span>
+                <span>View Pricing Plans</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 duration-200" />
               </Link>
               <Link
                 href="/chat"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-white/5 px-8 py-4 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:border-teal-500/50 transition-all duration-300 active:scale-95"
+                className="btn-secondary"
               >
-                <Sparkles className="h-4 w-4 text-teal-400" />
-                <span>Assistant Se Baat Karein</span>
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span>Chat with Assistant</span>
               </Link>
             </div>
           </div>

@@ -71,6 +71,7 @@ import {
   FormField,
   FormType,
 } from "@/lib/formFiller";
+import { logger } from "@/lib/logger";
 
 // ─── MODE 1: Intelligent Auto Fill ─────────────────────────────────────────────
 
@@ -172,7 +173,7 @@ async function handleIntelligentFill(body: Record<string, unknown>) {
     return NextResponse.json(result);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/fill-form] intelligentAutoFill failed:", errMsg);
+    logger.error("[/api/fill-form] intelligentAutoFill failed:", errMsg);
     return NextResponse.json(
       {
         success: false,
@@ -279,7 +280,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/fill-form] Error:", errMsg);
+    logger.error("[/api/fill-form] Error:", errMsg);
     return NextResponse.json(
       {
         success: false,

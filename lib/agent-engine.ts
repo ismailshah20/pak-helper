@@ -30,6 +30,7 @@ import type { FormFillerFiles, FormFillerConfig, UserProfileData, DetectedFormRe
 import { analyzeWebsite } from "./website-intelligence";
 import { prisma } from "./prisma";
 import type { Prisma } from "@prisma/client";
+import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -828,7 +829,7 @@ async function saveSessionToDb(state: AgentState, result: AgentRunResult): Promi
 
     return session.id;
   } catch (dbErr) {
-    console.error("[AgentEngine] Failed to save session to DB:", dbErr);
+    logger.error("[AgentEngine] Failed to save session to DB:", dbErr);
     return null;
   }
 }

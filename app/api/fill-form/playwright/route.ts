@@ -33,6 +33,7 @@ import {
   type PlaywrightFillFiles,
   type PlaywrightFillResult,
 } from "@/lib/playwrightFormFiller";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -117,7 +118,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/fill-form/playwright] Error:", errMsg);
+    logger.error("[/api/fill-form/playwright] Error:", errMsg);
 
     return NextResponse.json(
       {

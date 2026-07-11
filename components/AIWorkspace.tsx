@@ -33,7 +33,7 @@ import {
   // Browser view icons
   ExternalLink, RefreshCw, Maximize2, Minimize2,
   // Timeline icons
-  Loader2, CheckCircle2, XCircle, AlertCircle,
+  CheckCircle2, XCircle, AlertCircle,
   Zap, Brain, Sparkles, User, Upload,
   // Control icons
   Play, Pause, Square, RotateCcw, Download,
@@ -41,6 +41,7 @@ import {
   Search, ImageIcon, Terminal, MessageCircle,
   LayoutDashboard, ListTodo, ArrowLeft,
 } from "lucide-react";
+import { EmptyState, ImageSkeleton, BrainLoading } from "@/components/ui";
 import type {
   AgentTimelineEntry,
   AgentActionType,
@@ -50,7 +51,8 @@ import type {
   FormFillResult,
 } from "@/lib/form-filler";
 import { getTasks, getLogs, type Task, type LogEntry } from "@/lib/logs";
-import { getApplications, type Application } from "@/lib/auth";
+import { type Application } from "@/lib/auth";
+import { fetchApplications } from "@/lib/applications-api";
 import { getReviews, type ReviewSession } from "@/lib/review-engine";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -261,12 +263,14 @@ function LiveBrowserView({
   screenshots,
   progress,
   taskStatus,
+  onNewTask,
 }: {
   currentUrl: string;
   currentTitle: string;
   screenshots: string[];
   progress: number;
   taskStatus: TaskStatus;
+  onNewTask?: () => void;
 }) {
   const [selectedScreenshot, setSelectedScreenshot] = useState<number>(screenshots.length - 1);
   const [screenshotLoaded, setScreenshotLoaded] = useState(false);
@@ -337,22 +341,18 @@ function LiveBrowserView({
       {/* Browser content area */}
       <div className="flex-1 relative overflow-hidden bg-navy-950">
         {taskStatus === "idle" ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-600/20 to-emerald-600/20 border border-teal-500/20 flex items-center justify-center mb-4">
-              <Globe className="w-8 h-8 text-teal-400" />
-            </div>
-            <h3 className="text-base font-bold text-white mb-1">AI Browser Ready</h3>
-            <p className="text-xs text-slate-500 max-w-xs">
-              Start a new task and watch the AI browse websites, fill forms, and complete tasks in real time.
-            </p>
+          <div className="absolute inset-0 flex items-center justify-center p-8">
+            <EmptyState
+              variant="search"
+              title="AI Browser Ready"
+              description="Start a new task and watch the AI browse websites, fill forms, and complete tasks in real time."
+              action={{ label: "New Task", icon: Plus, onClick: () => onNewTask?.() }}
+              size="md"
+            />
           </div>
         ) : currentScreenshot ? (
           <div className="absolute inset-0 flex items-center justify-center bg-navy-950">
-            {!screenshotLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Loader2 className="w-6 h-6 text-slate-500 animate-spin" />
-              </div>
-            )}
+            {!screenshotLoaded && <ImageSkeleton aspectRatio="4/3" label="Browser screenshot loading..." />}
             <img
               src={`/api/screenshots?path=${encodeURIComponent(currentScreenshot)}`}
               alt="Browser screenshot"
@@ -363,8 +363,7 @@ function LiveBrowserView({
           </div>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8">
-            <Loader2 className="w-8 h-8 text-teal-400 animate-spin mb-3" />
-            <p className="text-xs text-slate-500">Waiting for browser to load...</p>
+            <BrainLoading label="Browser loading" />
           </div>
         )}
       </div>
@@ -538,7 +537,9 @@ function AITimeline({
                     {/* Status indicator */}
                     <div className="mt-0.5 shrink-0">
                       {event.status === "running" ? (
-                        <Loader2 className="w-3.5 h-3.5 text-teal-400 animate-spin" />
+                        <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}>
+                          <Brain className="w-3.5 h-3.5 text-teal-400" />
+                        </motion.div>
                       ) : event.status === "completed" ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                       ) : event.status === "failed" ? (
@@ -969,10 +970,13 @@ export default function AIWorkspace() {
   const [reviewCount, setReviewCount] = useState(0);
 
   useEffect(() => {
-    try {
-      const apps = getApplications();
-      setApplicationCount(apps.length);
-    } catch {}
+    const loadApps = async () => {
+      try {
+        const apps = await fetchApplications();
+        setApplicationCount(apps.length);
+      } catch {}
+    };
+    loadApps();
     try {
       const reviews = getReviews();
       setReviewCount(reviews.filter((r) => r.status === "pending").length);
@@ -992,13 +996,13 @@ export default function AIWorkspace() {
       />
 
       {/* ── Center: Live Browser ────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <LiveBrowserView
+      <div className="flex-1 flex flex-col min-w-0">          <LiveBrowserView
           currentUrl={currentUrl}
           currentTitle={currentTitle}
           screenshots={screenshots}
           progress={progress}
           taskStatus={taskStatus}
+          onNewTask={() => setShowNewTaskModal(true)}
         />
 
         {/* Bottom toolbar */}

@@ -16,6 +16,7 @@
 
 import type { FilledField, MissingField, UploadedFile, FormFillResult, UserProfileData, FormFillerFiles } from "./form-filler";
 import type { AgentRunResult, AgentTimelineEntry } from "./agent-engine";
+import { logger } from "@/lib/logger";
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -241,7 +242,7 @@ function safeWriteReviews(reviews: ReviewSession[]): void {
   try {
     localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
   } catch (e) {
-    console.warn("[ReviewEngine] localStorage write failed:", e);
+    logger.warn("[ReviewEngine] localStorage write failed:", e);
   }
 }
 
@@ -809,7 +810,7 @@ export async function regenerateAIAnswer(
       saveReview(session);
     }
   } catch (err) {
-    console.error("[ReviewEngine] Regeneration failed:", err);
+    logger.error("[ReviewEngine] Regeneration failed:", err);
   }
 
   return session;

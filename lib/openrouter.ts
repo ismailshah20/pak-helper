@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 /**
  * OpenRouter AI Integration — OpenAI-compatible API client.
  *
@@ -18,7 +19,7 @@ const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
 // ─── Startup check — warn immediately if key is missing ──────────────────────
 (function checkOpenRouterKey() {
   if (!process.env.OPENROUTER_API_KEY) {
-    console.warn(
+    logger.warn(
       "[OpenRouter] OpenRouter fallback disabled — no API key set. " +
       "Add OPENROUTER_API_KEY to .env.local to enable AI form generation fallback."
     );
@@ -70,7 +71,7 @@ async function callOpenRouter(
 ): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
-    console.warn(
+    logger.warn(
       "[OpenRouter] OpenRouter fallback disabled — no API key set. " +
       "Skipping API call and returning empty result."
     );
@@ -114,7 +115,7 @@ async function callOpenRouter(
     const data = (await res.json()) as OpenRouterResponse;
     return data.choices[0]?.message?.content || "";
   } catch (err) {
-    console.error("[OpenRouter] API call failed:", err);
+    logger.error("[OpenRouter] API call failed:", err);
     throw err;
   }
 }
@@ -202,7 +203,7 @@ generatedAnswers: Un fields ke liye generated values jo profile se match hui hai
     try {
       result = JSON.parse(response) as FormGenerateResult;
     } catch {
-      console.error("[OpenRouter] Failed to parse JSON response:", response);
+      logger.error("[OpenRouter] Failed to parse JSON response:", response);
       return { missingFields: [], generatedAnswers: [] };
     }
 
@@ -221,7 +222,7 @@ generatedAnswers: Un fields ke liye generated values jo profile se match hui hai
 
     return result;
   } catch (err) {
-    console.error("[OpenRouter] generateFormAnswers failed:", err);
+    logger.error("[OpenRouter] generateFormAnswers failed:", err);
     return { missingFields: [], generatedAnswers: [] };
   }
 }

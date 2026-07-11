@@ -8,6 +8,7 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
 import type { SearchResultItem } from "./types";
+import { logger } from "@/lib/logger";
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36";
@@ -43,7 +44,7 @@ export async function searchDuckDuckGo(
       html.includes("challenge-form") ||
       html.includes("ddg_loading")
     ) {
-      console.warn("[searchDuckDuckGo] CAPTCHA or challenge page detected");
+      logger.warn("[searchDuckDuckGo] CAPTCHA or challenge page detected");
       return results;
     }
 
@@ -139,7 +140,7 @@ export async function searchDuckDuckGo(
 
     return results.slice(0, count);
   } catch (err) {
-    console.warn(
+    logger.warn(
       "[searchDuckDuckGo] Error:",
       err instanceof Error ? err.message : String(err),
     );

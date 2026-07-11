@@ -9,14 +9,14 @@
     "lint": "next lint",
     "lint:check": "next lint --dir . --no-cache",
     "typecheck": "npx tsc --noEmit",
-    "test": "npx tsx test-browser-engine.ts",
-    "test:analyzer": "npx tsx test-analyzer.ts",
-    "test:auto-fill": "npx tsx test-auto-fill-flow.ts",
-    "test:db": "npx tsx test-db-connection.ts",
-    "test:field-mapper": "npx tsx test-field-mapper.ts",
-    "test:form-detector": "npx tsx test-form-detector.ts",
-    "test:search": "npx tsx test-search-engine.ts",
-    "test:websearch": "npx tsx test-websearch.ts"
+    "test": "npx tsx tests/test-browser-engine.ts",
+    "test:analyzer": "npx tsx tests/test-analyzer.ts",
+    "test:auto-fill": "npx tsx tests/test-auto-fill-flow.ts",
+    "test:db": "npx tsx tests/test-db-connection.ts",
+    "test:field-mapper": "npx tsx tests/test-field-mapper.ts",
+    "test:form-detector": "npx tsx tests/test-form-detector.ts",
+    "test:search": "npx tsx tests/test-search-engine.ts",
+    "test:websearch": "npx tsx tests/test-websearch.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
@@ -32,7 +32,11 @@
     "playwright": "^1.61.1",
     "react": "^18",
     "react-dom": "^18",
-    "recharts": "^3.9.1"
+    "react-markdown": "^10.1.0",
+    "react-syntax-highlighter": "^16.1.1",
+    "recharts": "^3.9.1",
+    "remark-gfm": "^4.0.1",
+    "resend": "^6.17.2"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -40,12 +44,14 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/react-syntax-highlighter": "^15.5.13",
     "autoprefixer": "^10.5.2",
     "eslint": "^8",
     "eslint-config-next": "14.2.21",
     "postcss": "^8",
     "prisma": "^7.8.0",
     "tailwindcss": "^3.4.1",
+    "tsx": "^4",
     "typescript": "^5"
   }
 }

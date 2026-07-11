@@ -52,6 +52,7 @@ import { autoFillJobForm } from "@/lib/jobAutoFill";
 import type { AutoFillField, AutoFillProfile, AutoFillFiles, AutoFillConfig } from "@/lib/jobAutoFill";
 import { saveBase64Files, cleanupTempFiles } from "@/lib/file-upload";
 import type { LocalFilePaths } from "@/lib/file-upload";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   let tempFiles: LocalFilePaths | null = null;
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/jobs/auto-fill] Error:", errMsg);
+    logger.error("[/api/jobs/auto-fill] Error:", errMsg);
 
     return NextResponse.json(
       {

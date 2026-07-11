@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chat, ChatMessage } from "@/lib/ai-chat";
 import { runAgent, needsAgentMode, AgentMessage } from "@/lib/agent";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { logger } from "@/lib/logger";
 
 const CV_FLOW_INSTRUCTIONS = `IMPORTANT: User ne CV banane ka kaha hai. Ab tu CV Builder mode mein ho.
 
@@ -30,6 +32,10 @@ function wantsToBuildCv(messages: ChatMessage[]): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 20 requests per minute per IP
+  const rateLimitResponse = checkRateLimit(req, 20);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const body = await req.json();
     const messages: ChatMessage[] = body.messages ?? [];
@@ -69,8 +75,8 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : String(error);
     const errStack = error instanceof Error ? error.stack : "";
-    console.error("[/api/chat] Error:", errMsg);
-    console.error("[/api/chat] Stack:", errStack);
+    logger.error("[/api/chat] Error:", errMsg);
+    logger.error("[/api/chat] Stack:", errStack);
     // Return error details in dev mode for debugging
     const isDev = process.env.NODE_ENV !== "production";
     return NextResponse.json(

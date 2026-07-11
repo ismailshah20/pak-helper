@@ -23,8 +23,14 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signToken, setAuthCookie } from "@/lib/auth-server";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 requests per minute per IP
+  const rateLimitResponse = checkRateLimit(req, 5);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const body = (await req.json()) as {
       email?: string;
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user || !user.passwordHash) {
-      console.log(
+      logger.log(
         "[/api/auth/login] User lookup:",
         `email="${trimmedEmail}"`,
         `| userFound=${!!user}`,
@@ -73,7 +79,7 @@ export async function POST(req: NextRequest) {
     const passwordValid = await bcrypt.compare(password, user.passwordHash);
 
     if (!passwordValid) {
-      console.log(
+      logger.log(
         "[/api/auth/login] Password check:",
         `email="${trimmedEmail}"`,
         `| passwordValid=false`,
@@ -105,7 +111,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/auth/login] Error:", errMsg);
+    logger.error("[/api/auth/login] Error:", errMsg);
     return NextResponse.json(
       { success: false, message: "Login failed. Please try again." },
       { status: 500 },

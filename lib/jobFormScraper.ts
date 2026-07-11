@@ -7,6 +7,7 @@
 
 import axios from "axios";
 import * as cheerio from "cheerio";
+import { logger } from "@/lib/logger";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 export interface ScrapedFormField {
@@ -215,7 +216,7 @@ export async function scrapeJobFormFields(jobUrl: string): Promise<ScrapeResult>
       source: site,
     };
   } catch (err) {
-    console.error("[jobFormScraper] Error scraping:", err);
+    logger.error("[jobFormScraper] Error scraping:", err);
     // Fall back to default fields
     return {
       success: true,

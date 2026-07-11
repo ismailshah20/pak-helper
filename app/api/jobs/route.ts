@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchJobs } from "@/lib/jobScraper";
+import { logger } from "@/lib/logger";
 
 // ─── POST /api/jobs ──────────────────────────────────────────────────────────
 // Accepts: { query, city, category, page }
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[/api/jobs] Error:", error);
+    logger.error("[/api/jobs] Error:", error);
     return NextResponse.json(
       { jobs: [], total: 0, page: 1, pageSize: 6, error: "Maaf kijiye, masla aa gaya hai. Dobara try karo." },
       { status: 500 }
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
     const result = await fetchJobs(query, city, category, page);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[/api/jobs] Error:", error);
+    logger.error("[/api/jobs] Error:", error);
     return NextResponse.json(
       { jobs: [], total: 0, page: 1, pageSize: 6, error: "Maaf kijiye, masla aa gaya hai. Dobara try karo." },
       { status: 500 }

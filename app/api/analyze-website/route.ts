@@ -41,6 +41,7 @@ import {
   analyzeWebsite,
   WebsiteIntelligenceError,
 } from "@/lib/website-intelligence";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     if (error instanceof WebsiteIntelligenceError) {
-      console.error("[/api/analyze-website] IntelligenceError:", error.message);
+      logger.error("[/api/analyze-website] IntelligenceError:", error.message);
 
       const status =
         error.code === "INVALID_URL"
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
     }
 
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/analyze-website] Unexpected error:", errMsg);
+    logger.error("[/api/analyze-website] Unexpected error:", errMsg);
 
     return NextResponse.json(
       {

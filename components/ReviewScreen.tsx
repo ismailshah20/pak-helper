@@ -3,13 +3,14 @@
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CheckCircle2, AlertCircle, X, Check, Loader2, ImageIcon,
+  CheckCircle2, AlertCircle, X, Check, ImageIcon,
   FileText, Upload, RefreshCw, Edit3, SkipForward, Eye,
   Clock, Globe, Building2, Briefcase, Hash, Percent,
   Shield, ArrowLeft, Save, Trash2, ChevronDown, ChevronUp,
   Sparkles, AlertTriangle, Terminal,  User, FileUp,
   Layers, ExternalLink, Zap, Download,
 } from "lucide-react";
+import { ImageSkeleton, PulseDot } from "@/components/ui";
 import type {
   ReviewSession,
   ReviewField,
@@ -495,12 +496,14 @@ function AIAnswersSection({
                         disabled={loadingId === answer.fieldName}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/20 border border-purple-500/30 text-[10px] font-bold text-purple-400 hover:bg-purple-600/30 transition-all disabled:opacity-50"
                       >
-                        {loadingId === answer.fieldName ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <RefreshCw className="w-3 h-3" />
-                        )}
-                        Regenerate
+                    {loadingId === answer.fieldName ? (
+                      <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}>
+                        <RefreshCw className="w-3 h-3" />
+                      </motion.div>
+                    ) : (
+                      <RefreshCw className="w-3 h-3" />
+                    )}
+                    Regenerate
                       </button>
                     </div>
                   </div>
@@ -684,9 +687,7 @@ function ScreenshotSection({ screenshots }: { screenshots: string[] }) {
             ) : (
               <div className="relative">
                 {!loaded[i] && (
-                  <div className="flex items-center justify-center h-40 bg-navy-900">
-                    <Loader2 className="w-5 h-5 text-slate-500 animate-spin" />
-                  </div>
+                  <ImageSkeleton aspectRatio="4/3" label="Loading screenshot..." />
                 )}
                 <img
                   src={`/api/screenshots?path=${encodeURIComponent(path)}`}
@@ -838,7 +839,9 @@ function ActionBar({
                 className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-xs font-bold text-white hover:from-emerald-500 hover:to-teal-500 transition-all active:scale-95 disabled:opacity-50 shadow-lg shadow-emerald-600/25"
               >
                 {isProcessing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}>
+                    <Check className="w-3.5 h-3.5" />
+                  </motion.div>
                 ) : (
                   <Check className="w-3.5 h-3.5" />
                 )}

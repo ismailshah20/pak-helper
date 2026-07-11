@@ -19,8 +19,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-server";
+import { checkRateLimit } from "@/lib/rate-limiter";
 
 export async function GET(req: NextRequest) {
+  // Rate limit: 20 requests per minute per IP (lightweight JWT check)
+  const rateLimitResponse = checkRateLimit(req, 20);
+  if (rateLimitResponse) return rateLimitResponse;
+
   const auth = getAuthUser(req);
 
   if (!auth) {

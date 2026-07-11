@@ -41,10 +41,18 @@ Pakistan ka pehla AI assistant — Jobs dhundo, forms bharo, CV banao — sab AI
    npm start
    ```
 
-6. **Deploy karne ke liye (Vercel):**
+6. **Vercel deploy karne ke liye:**
    - Apna GitHub repo Vercel se connect karo
-   - Vercel project settings mein `GEMINI_API_KEY` environment variable add karo
-   - Deploy button dabao — bas!
+   - **Vercel dashboard mein sab environment variables manually daalna zaroori hai** — `vercel.json` mein `@secret_name` syntax nahi hai kyunke wo sirf Vercel ke andar kaam karta hai. Deploy karne se pehle ye variables add karo:
+     - `GEMINI_API_KEY` (zaroori)
+     - `OPENROUTER_API_KEY` (zaroori)
+     - `YOUCOM_API_KEY` (zaroori agar search feature chahiye)
+     - `RESEND_API_KEY` (email bhejne ke liye)
+     - `JWT_SECRET` (auth ke liye — `openssl rand -base64 32` se generate karo)
+     - `DATABASE_URL` aur `DIRECT_URL` (agar database chahiye)
+     - `NEXT_PUBLIC_BASE_URL` (production URL)
+   - Project Settings → Environment Variables mein jaa kar ye sab dalo
+   - Phir deploy karo
 
 ### Mobile pe "Add to Home Screen"
 App PWA hai — Android Chrome mein site khol kar "Add to Home Screen" option automatically aa jayega (production build mein, dev mode mein nahi).
@@ -95,8 +103,16 @@ App PWA hai — Android Chrome mein site khol kar "Add to Home Screen" option au
 
 6. **Deploy to Vercel:**
    - Connect your GitHub repo to Vercel
-   - Add the `GEMINI_API_KEY` environment variable in your Vercel project settings
-   - Deploy
+   - **All environment variables must be manually configured in the Vercel dashboard** — the `vercel.json` no longer uses the Vercel-specific `@secret_name` syntax (which only works inside Vercel's encrypted secret store). Add these in Project Settings → Environment Variables before deploying:
+     - `GEMINI_API_KEY` (required — primary AI provider)
+     - `OPENROUTER_API_KEY` (required — fallback AI provider)
+     - `YOUCOM_API_KEY` (required for web search)
+     - `RESEND_API_KEY` (required for email sending)
+     - `JWT_SECRET` (required for auth — generate with `openssl rand -base64 32`)
+     - `DATABASE_URL` and `DIRECT_URL` (required for database features)
+     - `NEXT_PUBLIC_BASE_URL` (your production URL, e.g. `https://pakhelper.vercel.app`)
+   - See `.env.example` for descriptions of all variables
+   - Then deploy
 
 ### Progressive Web App (PWA)
 This app is configured as a PWA via `next-pwa`. In production builds, Android Chrome users will see an "Add to Home Screen" prompt automatically. The service worker is disabled in development mode.

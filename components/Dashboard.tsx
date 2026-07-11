@@ -6,9 +6,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle, FileText, Briefcase, Download,
   Zap, ArrowRight, Clock,
-  UserCircle, Mail, MapPin,
+  MapPin,
   TrendingUp, ChevronRight, Search,
-  Building2, ExternalLink, Loader2,
+  Building2, ExternalLink,
   CheckCircle, AlertCircle, XCircle,
   Play,
   Terminal, Activity,
@@ -19,10 +19,15 @@ import {
   Globe, Bot,
   X,
 } from "lucide-react";
+import Sidebar from "@/components/Sidebar";
+import DashboardHero from "@/components/DashboardHero";
+import { DataTable, StatusBadge, EmptyState, Skeleton, SkeletonCard, SkeletonList } from "@/components/ui";
 import {
-  getProfile,
   Application,
 } from "@/lib/auth";
+import {
+  fetchProfile,
+} from "@/lib/profile-api";
 import {
   fetchApplications,
 } from "@/lib/applications-api";
@@ -58,13 +63,6 @@ const TABS: { id: DashboardTab; label: string; icon: typeof LayoutDashboard }[] 
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function getTimeGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Subah Bakher";
-  if (hour < 17) return "Salam";
-  return "Sham Bakher";
-}
 
 function getTimeSince(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -156,41 +154,6 @@ function ProgressRing({ percent, size = 120, strokeWidth = 8 }: { percent: numbe
   );
 }
 
-// ─── Stat Card ───────────────────────────────────────────────────────────────
-
-function StatCard({ stat, index }: { stat: StatCard; index: number }) {
-  const Icon = stat.icon;
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.08 * index, duration: 0.4, ease: "easeOut" }}
-      className="group relative rounded-2xl border border-slate-800/80 bg-gradient-to-br from-navy-900/90 to-navy-900/40 p-5 shadow-lg hover:shadow-xl transition-all duration-500 overflow-hidden"
-    >
-      <div className={`absolute inset-0 bg-gradient-to-br ${stat.bgGradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
-
-      <div className="relative z-10 flex items-start justify-between">
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{stat.label}</p>
-          <motion.p
-            key={stat.value}
-            initial={{ scale: 1.2 }}
-            animate={{ scale: 1 }}
-            className="text-3xl sm:text-4xl font-extrabold text-white tabular-nums"
-          >
-            {stat.value}
-          </motion.p>
-        </div>
-        <div className={`p-3 rounded-xl ${stat.color} shrink-0 group-hover:scale-110 transition-transform duration-300`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-      </div>
-
-      <div className="absolute -bottom-10 -right-10 w-24 h-24 bg-teal-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-    </motion.div>
-  );
-}
-
 // ─── Tab Bar ─────────────────────────────────────────────────────────────────
 
 function TabBar({ activeTab, setActiveTab }: { activeTab: DashboardTab; setActiveTab: (t: DashboardTab) => void }) {
@@ -266,7 +229,7 @@ function TaskCard({ task }: { task: Task }) {
   const CatIcon = catConfig.icon;
 
   const statusIcon = task.status === "running"
-    ? <Loader2 className="w-3 h-3 animate-spin text-blue-400" />
+    ? <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}><Activity className="w-3 h-3 text-blue-400" /></motion.div>
     : task.status === "completed"
     ? <CheckCircle className="w-3 h-3 text-emerald-400" />
     : <XCircle className="w-3 h-3 text-rose-400" />;
@@ -489,84 +452,15 @@ function OverviewTab({
       transition={{ duration: 0.3 }}
       className="space-y-6"
     >
-      {/* Greeting + Quick Actions Row */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-navy-900 via-navy-900/80 to-navy-900/40 p-6 sm:p-8 relative overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-teal-500/5 via-transparent to-emerald-500/5 animate-gradient-shift opacity-50" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 15 }}
-              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-teal-600 to-emerald-600 border-2 border-teal-400/40 flex items-center justify-center text-2xl shadow-xl shadow-teal-500/20 shrink-0"
-            >
-              {profile.name ? (
-                <span className="text-white font-bold text-lg">
-                  {profile.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()}
-                </span>
-              ) : "👤"}
-            </motion.div>
-            <div>
-              <motion.h1
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.1 }}
-                className="text-xl sm:text-2xl font-extrabold text-white"
-              >
-                {getTimeGreeting()}, {profile.name || "Dost"}! 👋
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
-                className="text-sm text-slate-400 mt-1"
-              >
-                Aaj kya help chahiye? Sab kuch yahan hai!
-              </motion.p>
-            </div>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.3 }}
-            className="flex flex-wrap gap-2 text-xs text-slate-400"
-          >
-            {profile.email && (
-              <span className="flex items-center gap-1.5 bg-navy-800/60 border border-slate-700/50 rounded-lg px-3 py-1.5">
-                <Mail className="w-3 h-3 text-teal-400" />
-                {profile.email}
-              </span>
-            )}
-            {profile.city && (
-              <span className="flex items-center gap-1.5 bg-navy-800/60 border border-slate-700/50 rounded-lg px-3 py-1.5">
-                <MapPin className="w-3 h-3 text-teal-400" />
-                {profile.city}
-              </span>
-            )}
-            <Link
-              href="/profile"
-              className="flex items-center gap-1.5 bg-teal-500/10 border border-teal-500/30 rounded-lg px-3 py-1.5 text-teal-400 hover:bg-teal-500/20 transition-all"
-            >
-              <UserCircle className="w-3 h-3" />
-              Edit Profile
-              <ChevronRight className="w-3 h-3" />
-            </Link>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((stat, idx) => (
-          <StatCard key={stat.label} stat={stat} index={idx} />
-        ))}
-      </div>
+      {/* ═══ Premium Dashboard Hero ═══ */}
+      <DashboardHero
+        userName={profile.name || "Dost"}
+        resumeScore={profilePercent}
+        applicationScore={Math.min(100, apps.length * 8)}
+        totalApplications={apps.length}
+        activeTasks={runningTasks.length}
+        completedTasks={completedTasks.length}
+      />
 
       {/* Middle Row: Progress + Tasks + Apps */}
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
@@ -673,19 +567,13 @@ function OverviewTab({
 
           <div className="space-y-2">
             {recentApps.length === 0 ? (
-              <div className="flex flex-col items-center py-8 text-center">
-                <div className="w-12 h-12 rounded-full bg-teal-500/10 border border-teal-500/20 flex items-center justify-center mb-3">
-                  <Briefcase className="w-5 h-5 text-teal-400" />
-                </div>
-                <p className="text-xs text-slate-500">Abhi koi application nahi hai</p>
-                <Link
-                  href="/jobs"
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-teal-400 hover:text-teal-300 transition-colors"
-                >
-                  <Briefcase className="w-3 h-3" />
-                  Jobs dhundo
-                </Link>
-              </div>
+              <EmptyState
+                variant="applications"
+                title="No applications yet"
+                description="Abhi koi application nahi hai"
+                action={{ label: "Jobs dhundo", href: "/jobs", icon: Briefcase, variant: "secondary" }}
+                size="sm"
+              />
             ) : (
               recentApps.map((app) => (
                 <ApplicationMiniCard key={app.id} app={app} />
@@ -713,7 +601,12 @@ function OverviewTab({
         </div>
         <div className="space-y-0.5">
           {recentLogs.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-6">No logs yet</p>
+            <EmptyState
+              variant="terminal"
+              title="No logs yet"
+              description="Activity logs appear here as you use the app"
+              size="sm"
+            />
           ) : (
             recentLogs.map((log) => (
               <LogRow key={log.id} log={log} />
@@ -728,62 +621,53 @@ function OverviewTab({
 // ─── Applications Tab ────────────────────────────────────────────────────────
 
 function ApplicationsTab({ apps }: { apps: Application[] }) {
-  const [search, setSearch] = useState("");
-
-  const filtered = useMemo(() => {
-    if (!search.trim()) return apps.slice(0, 20);
-    const q = search.toLowerCase();
-    return apps.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.company.toLowerCase().includes(q) ||
-        a.location?.toLowerCase().includes(q)
-    ).slice(0, 20);
-  }, [apps, search]);
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="space-y-4"
     >
-      <div className="flex items-center gap-3">
-        <div className="flex-1 flex items-center gap-2 rounded-xl border border-slate-700/80 bg-navy-950 px-3 py-2.5">
-          <Search className="h-4 w-4 text-slate-500 shrink-0" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search applications..."
-            className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 outline-none"
-          />
-          {search && (
-            <button type="button" onClick={() => setSearch("")} className="text-slate-500 hover:text-white transition-colors">
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-        <Link
-          href="/applications"
-          className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition-all active:scale-95"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          Full View
-        </Link>
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center py-16 text-center">
-          <Briefcase className="w-10 h-10 text-slate-700 mb-3" />
-          <p className="text-sm text-slate-500">No applications found</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((app) => (
-            <ApplicationMiniCard key={app.id} app={app} />
-          ))}
-        </div>
-      )}
+      <DataTable
+        data={apps}
+        columns={[
+          { key: "title", header: "Position", render: (app) => (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-teal-600/30 to-emerald-600/20 border border-teal-500/20 flex items-center justify-center text-teal-400 font-bold text-xs">
+                {app.company.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white truncate group-hover:text-teal-300 transition-colors">{app.title}</p>
+                <p className="text-[10px] text-slate-500 truncate flex items-center gap-1">
+                  <Building2 className="w-2.5 h-2.5" />{app.company}
+                  {app.location && <><MapPin className="w-2.5 h-2.5 ml-1" />{app.location}</>}
+                </p>
+              </div>
+            </div>
+          )},
+          { key: "status", header: "Status", width: "w-24", render: (app) => <StatusBadge status={app.status} /> },
+          { key: "appliedAt", header: "When", width: "w-24", hideOnMobile: true, render: (app) => (
+            <span className="text-[10px] text-slate-500">{getTimeSince(app.appliedAt)}</span>
+          )},
+        ]}
+        keyExtractor={(app) => app.id}
+        searchable
+        searchPlaceholder="Search applications..."
+        searchKeys={["title", "company", "location"]}
+        sortable
+        defaultSortKey="appliedAt"
+        defaultSortDir="desc"
+        paginated
+        pageSize={10}
+        compact
+        headerRight={
+          <Link
+            href="/applications"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition-all active:scale-95"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Full View
+          </Link>
+        }
+      />
     </motion.div>
   );
 }
@@ -887,12 +771,12 @@ function TasksTab({ running, completed, failed }: { running: Task[]; completed: 
       {/* Task list */}
       <div className="space-y-2">
         {tasks.length === 0 ? (
-          <div className="flex flex-col items-center py-16 text-center">
-            <ListTodo className="w-10 h-10 text-slate-700 mb-3" />
-            <p className="text-sm text-slate-500">
-              {taskFilter === "all" ? "No tasks yet" : `No ${taskFilter} tasks`}
-            </p>
-          </div>
+          <EmptyState
+            variant="inbox"
+            title={taskFilter === "all" ? "No tasks yet" : `No ${taskFilter} tasks`}
+            description={taskFilter === "all" ? "Tasks appear here when you run jobs, fill forms, or use the AI." : `No tasks with status "${taskFilter}". Try a different filter.`}
+            size="sm"
+          />
         ) : (
           tasks.map((task) => (
             <TaskCard key={task.id} task={task} />
@@ -979,10 +863,13 @@ function LogsTab({ browserLogs, aiLogs }: { browserLogs: LogEntry[]; aiLogs: Log
       {/* Log entries */}
       <div className="rounded-xl border border-slate-800/60 bg-navy-900/30 p-4">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center py-12 text-center">
-            <Terminal className="w-10 h-10 text-slate-700 mb-3" />
-            <p className="text-sm text-slate-500">No logs to display</p>
-          </div>
+          <EmptyState
+            variant="terminal"
+            title="No logs to display"
+            description={levelFilter !== "all" ? `No ${levelFilter} logs found. Try clearing the error filter.` : "Browser and AI activity logs appear here."}
+            size="sm"
+            className="!p-8"
+          />
         ) : (
           <div className="space-y-1 max-h-[600px] overflow-y-auto">
             {filtered.map((log) => (
@@ -1003,18 +890,6 @@ export default function Dashboard() {
   const { isChecking } = useAuthGuard();
   const [hydrated, setHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
-
-  if (isChecking) {
-    return (
-      <div className="min-h-screen bg-navy flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full"
-        />
-      </div>
-    );
-  }
   const [profile, setProfile] = useState({ name: "", email: "", phone: "", city: "", profession: "" });
   const [apps, setApps] = useState<Application[]>([]);
   const [runningTasks, setRunningTasks] = useState<Task[]>([]);
@@ -1025,8 +900,11 @@ export default function Dashboard() {
 
   // Load data
   useEffect(() => {
-    const p = getProfile();
-    if (p) setProfile({ name: p.name || "", email: p.email || "", phone: p.phone || "", city: p.city || "", profession: p.profession || "" });
+    const loadProfile = async () => {
+      const p = await fetchProfile();
+      if (p) setProfile({ name: p.name || "", email: p.email || "", phone: p.phone || "", city: p.city || "", profession: p.profession || "" });
+    };
+    loadProfile();
 
     // Seed sample data if empty
     seedSampleData();
@@ -1075,69 +953,96 @@ export default function Dashboard() {
     { label: "Failed Tasks", value: failedTasks.length, icon: AlertCircle, color: "bg-rose-600/20 border border-rose-500/40", bgGradient: "from-rose-500/10 to-rose-600/5" },
   ];
 
-  if (!hydrated) {
+  if (isChecking || !hydrated) {
     return (
-      <div className="min-h-screen bg-navy flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full"
-        />
+      <div className="min-h-screen bg-[#0B1220] p-8">
+        <div className="mx-auto max-w-7xl space-y-6">
+          {/* Header skeleton */}
+          <div className="flex items-center gap-4 mb-8">
+            <Skeleton shape="circle" width={48} height={48} />
+            <div className="space-y-2">
+              <Skeleton shape="text" width={180} height={18} delay={0.1} />
+              <Skeleton shape="text" width={120} height={12} delay={0.2} />
+            </div>
+          </div>
+          {/* Stat cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonCard key={i} lines={2} hasIcon={false} />
+            ))}
+          </div>
+          {/* Content cards */}
+          <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
+            <SkeletonCard lines={5} />
+            <SkeletonCard lines={4} />
+          </div>
+          <SkeletonList rows={3} columns={4} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-navy relative overflow-x-hidden">
+    <div className="flex min-h-screen bg-[#0B1220] relative overflow-x-hidden">
       {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none opacity-[0.02]" style={{ backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0)`, backgroundSize: "40px 40px" }} />
       <div className="fixed top-1/3 -left-40 w-80 h-80 bg-teal-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="fixed bottom-1/3 -right-40 w-80 h-80 bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* ── Header ──────────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <motion.h1
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2"
-          >
-            <LayoutDashboard className="w-5 h-5 text-teal-400" />
-            Dashboard
-          </motion.h1>
+      {/* Sidebar */}
+      <Sidebar />
 
-          <div className="flex items-center gap-2">
-            <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+      {/* Main Content */}
+      <div className="relative z-10 flex-1 min-w-0 overflow-y-auto">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          {/* ── Header ────────────────────────────────────────────────── */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <motion.div
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
+                <LayoutDashboard className="w-5 h-5 text-emerald-400" />
+                Dashboard
+              </h1>
+              <p className="text-sm text-slate-500 mt-0.5">
+                Welcome back! Here&apos;s your overview.
+              </p>
+            </motion.div>
+
+            <div className="flex items-center gap-2">
+              <TabBar activeTab={activeTab} setActiveTab={setActiveTab} />
+            </div>
           </div>
+
+          {/* ── Tab Content ────────────────────────────────────────────── */}
+          {activeTab === "overview" && (
+            <OverviewTab
+              apps={apps}
+              runningTasks={runningTasks}
+              completedTasks={completedTasks}
+              failedTasks={failedTasks}
+              browserLogs={browserLogs}
+              aiLogs={aiLogs}
+              profile={profile}
+              profilePercent={profilePercent}
+              statCards={statCards}
+              setActiveTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === "applications" && (
+            <ApplicationsTab apps={apps} />
+          )}
+
+          {activeTab === "tasks" && (
+            <TasksTab running={runningTasks} completed={completedTasks} failed={failedTasks} />
+          )}
+
+          {activeTab === "logs" && (
+            <LogsTab browserLogs={browserLogs} aiLogs={aiLogs} />
+          )}
         </div>
-
-        {/* ── Tab Content ──────────────────────────────────────────────── */}
-        {activeTab === "overview" && (
-          <OverviewTab
-            apps={apps}
-            runningTasks={runningTasks}
-            completedTasks={completedTasks}
-            failedTasks={failedTasks}
-            browserLogs={browserLogs}
-            aiLogs={aiLogs}
-            profile={profile}
-            profilePercent={profilePercent}
-            statCards={statCards}
-            setActiveTab={setActiveTab}
-          />
-        )}
-
-        {activeTab === "applications" && (
-          <ApplicationsTab apps={apps} />
-        )}
-
-        {activeTab === "tasks" && (
-          <TasksTab running={runningTasks} completed={completedTasks} failed={failedTasks} />
-        )}
-
-        {activeTab === "logs" && (
-          <LogsTab browserLogs={browserLogs} aiLogs={aiLogs} />
-        )}
       </div>
     </div>
   );

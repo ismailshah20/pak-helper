@@ -4,6 +4,7 @@
 
 import { webSearchWithFallback } from "./webSearchApi";
 import { callGemini } from "./gemini";
+import { logger } from "@/lib/logger";
 
 async function callAI(system: string, user: string, maxTokens = 1024): Promise<string> {
   return callGemini(
@@ -51,7 +52,7 @@ export async function searchWithClaude(query: string): Promise<SearchResponse> {
 
     return { answer: answer || "Information available nahi hai.", results: [] };
   } catch (err) {
-    console.error("[webSearch] Error:", err);
+    logger.error("[webSearch] Error:", err);
     return { answer: "Website check nahi ho saka. Baad mein try karo.", results: [] };
   }
 }

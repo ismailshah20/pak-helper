@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "PakHelper AI Chat",
-  description: "Chat with PakHelper AI — your Pakistani assistant for CNIC, jobs, FBR, CV, and more.",
+  title: "PakHelper AI Chat — Premium AI Assistant for Pakistan",
+  description:
+    "Chat with PakHelper AI — your premium Pakistani AI assistant for CNIC, jobs, FBR tax, CV building, university admissions, passport applications, and more. Real-time answers with markdown, code highlighting, and voice input.",
+  openGraph: {
+    title: "PakHelper AI Chat — Premium AI Assistant",
+    description:
+      "AI-powered assistant for Pakistan. Jobs, forms, CV, admissions — all in one place.",
+  },
 };
 
-// This layout intentionally omits the global Header and Footer
-// so the chat page is full-screen WhatsApp-style
-export default function ChatLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function ChatLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }

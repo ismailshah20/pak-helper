@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 // ─── Format date in Roman Urdu ────────────────────────────────────────────────
 export function formatDateUrdu(date: Date): string {
   const now = new Date();
@@ -48,7 +49,7 @@ export function localSet(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    console.warn("localStorage set failed:", key);
+    logger.warn("localStorage set failed:", key);
   }
 }
 

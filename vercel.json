@@ -1,6 +1,1 @@
-{
-  "env": {
-    "OPENROUTER_API_KEY": "@openrouter_api_key",
-    "YOUCOM_API_KEY": "@youcom_api_key"
-  }
-}
+{}

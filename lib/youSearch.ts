@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 /**
  * You.com Web Search API wrapper
  *
@@ -28,7 +29,7 @@ const BASE_URL = "https://ydc-index.io/v1/search";
 export async function youSearch(query: string, count: number = 8): Promise<SearchResponse> {
   const apiKey = process.env.YOUCOM_API_KEY;
   if (!apiKey) {
-    console.warn(
+    logger.warn(
       "[youSearch] You.com search disabled — no API key set. " +
       "Add YOUCOM_API_KEY to .env.local for enhanced search results."
     );
@@ -49,7 +50,7 @@ export async function youSearch(query: string, count: number = 8): Promise<Searc
     clearTimeout(timeoutId);
 
     if (!response.ok) {
-      console.error(`[youSearch] HTTP ${response.status}: ${response.statusText}`);
+      logger.error(`[youSearch] HTTP ${response.status}: ${response.statusText}`);
       return { answer: "", results: [] };
     }
 
@@ -64,7 +65,7 @@ export async function youSearch(query: string, count: number = 8): Promise<Searc
     ).filter((r: SearchResult) => r.title && r.url);
 
     if (webResults.length === 0) {
-      console.log("[youSearch] No results in response");
+      logger.log("[youSearch] No results in response");
       return { answer: "No search results found.", results: [] };
     }
 
@@ -76,7 +77,7 @@ export async function youSearch(query: string, count: number = 8): Promise<Searc
     return { answer, results: webResults };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error("[youSearch] Failed:", msg);
+    logger.error("[youSearch] Failed:", msg);
     return { answer: "", results: [] };
   }
 }

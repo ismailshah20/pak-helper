@@ -7,9 +7,9 @@ import {
   AlertCircle,
   X,
   Check,
-  Loader2,
   ImageIcon,
 } from "lucide-react";
+import { EmptyState, ImageSkeleton } from "@/components/ui";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -144,9 +144,13 @@ export default function ApprovalScreen({
                 </div>
                 <div className="rounded-xl border border-emerald-800/40 bg-emerald-950/20 overflow-hidden">
                   {filledFields.length === 0 ? (
-                    <p className="px-3 py-4 text-center text-xs text-slate-500">
-                      No fields were filled
-                    </p>
+                    <EmptyState
+                      variant="empty"
+                      title="No fields were filled"
+                      description="The AI couldn't find any data to fill. Try manually entering values."
+                      size="sm"
+                      className="!p-6"
+                    />
                   ) : (
                     <div className="divide-y divide-emerald-900/30">
                       {filledFields.map((field) => (
@@ -210,9 +214,7 @@ export default function ApprovalScreen({
                     <div className="relative">
                       {/* Loading state */}
                       {!screenshotLoaded && !screenshotError && (
-                        <div className="flex items-center justify-center h-48 bg-navy-900">
-                          <Loader2 className="w-5 h-5 text-slate-500 animate-spin" />
-                        </div>
+                        <ImageSkeleton aspectRatio="4/3" label="Screenshot loading..." />
                       )}
                       {/* Error state */}
                       {screenshotError && (
@@ -249,7 +251,7 @@ export default function ApprovalScreen({
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-navy-900 px-4 py-3 space-y-1.5">
                   {summary.length === 0 ? (
-                    <p className="text-xs text-slate-500">No summary available</p>
+                    <p className="text-xs text-slate-500 text-center py-2">No summary available</p>
                   ) : (
                     summary.map((line, i) => (
                       <p key={i} className="text-xs text-slate-300 leading-relaxed">
@@ -282,7 +284,9 @@ export default function ApprovalScreen({
               >
                 {isProcessing ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}>
+                      <Check className="w-4 h-4" />
+                    </motion.div>
                     Processing...
                   </>
                 ) : (

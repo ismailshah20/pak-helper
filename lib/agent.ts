@@ -6,6 +6,7 @@ import { webSearchWithFallback } from "./webSearchApi";
 import { autoFillUniversityForm, UniFillField } from "./universityAutoFill";
 import { chat } from "./ai-chat";
 import { geminiChatOpenAI } from "./gemini";
+import { logger } from "@/lib/logger";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -308,7 +309,7 @@ async function executeTool(
       return searchResult.answer;
     }
   } catch (err) {
-    console.error(`[Agent Tool: ${toolName}] DuckDuckGo search failed:`, err);
+    logger.error(`[Agent Tool: ${toolName}] DuckDuckGo search failed:`, err);
   }
 
   // ── Priority 2: AI knowledge fallback ──
@@ -422,7 +423,7 @@ export async function runAgent(messages: AgentMessage[], systemContext?: string)
     try {
       response = await geminiChat(oaiMessages, AGENT_TOOLS);
     } catch (err) {
-      console.error(`[runAgent] Iteration ${iterationCount} API call failed:`, err);
+      logger.error(`[runAgent] Iteration ${iterationCount} API call failed:`, err);
       // If first iteration fails, fall back to regular chat (proven working)
       if (iterationCount === 1) {
         try {
@@ -478,7 +479,7 @@ export async function runAgent(messages: AgentMessage[], systemContext?: string)
 
         oaiMessages.push(...toolResults);
       } catch (toolErr) {
-        console.error(`[runAgent] Tool execution failed:`, toolErr);
+        logger.error(`[runAgent] Tool execution failed:`, toolErr);
         // Try to get a direct answer from the model
         try {
           const retryData = await geminiChat(

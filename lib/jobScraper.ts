@@ -10,6 +10,7 @@
  */
 
 import { searchWeb } from "./search";
+import { logger } from "@/lib/logger";
 
 export interface ScrapedJob {
   id: string;
@@ -397,7 +398,7 @@ export async function fetchJobs(
     snippet: r.snippet,
   }));
 
-  console.log(`[jobScraper] ${searchResults.length} results from [${searchResponse.sources.join(', ')}]`);
+  logger.log(`[jobScraper] ${searchResults.length} results from [${searchResponse.sources.join(', ')}]`);
 
   // ── Parse results into ScrapedJob objects ──
   const allJobs: ScrapedJob[] = searchResults.map((r, i) =>
@@ -419,7 +420,7 @@ export async function fetchJobs(
     return true;
   });
 
-  console.log(`[jobScraper] ${uniqueJobs.length} unique jobs returned`);
+  logger.log(`[jobScraper] ${uniqueJobs.length} unique jobs returned`);
 
   // Paginate
   const total = uniqueJobs.length;

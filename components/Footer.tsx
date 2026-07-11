@@ -16,6 +16,7 @@ import {
   ChevronRight,
   CheckCircle2,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 const QUICK_LINKS = [
   { name: "Home", href: "/" },
@@ -80,7 +81,7 @@ function BackToTop() {
           whileTap={{ scale: 0.9 }}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Back to top"
-          className="fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-teal-600 text-white shadow-xl shadow-teal-500/30 flex items-center justify-center hover:bg-teal-500 transition-all"
+          className="fixed bottom-6 right-6 z-50 w-11 h-11 rounded-xl bg-teal-600 text-white shadow-lg shadow-teal-600/30 flex items-center justify-center hover:bg-teal-500 transition-all"
         >
           <ArrowUp className="w-5 h-5" />
         </motion.button>
@@ -103,31 +104,33 @@ function NewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="relative">
-      <label className="block text-xs font-bold uppercase tracking-wider text-teal-400 mb-2">
+      <label className="block text-xs font-bold uppercase tracking-wider text-primary mb-2">
         Newsletter
       </label>
-      <p className="text-[11px] text-slate-400 leading-relaxed mb-3">
-        Naye features aur offers ki updates paane ke liye subscribe karo.
+      <p className="text-[11px] text-[#94A3B8] leading-relaxed mb-3">
+        Stay updated with new features and offers.
       </p>
       <div className="flex gap-2">
         <div className="flex-1 relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#475569]" />
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Aapka email"
+            placeholder="Your email"
             required
-            className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-navy-950 border border-slate-700 text-xs text-white placeholder:text-slate-500 outline-none focus:border-teal-500 transition-colors"
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface border border-[rgba(255,255,255,0.08)] text-xs text-white placeholder:text-[#475569] outline-none focus:border-primary/50 transition-colors"
           />
         </div>
-        <motion.button
+        <Button
           type="submit"
-          whileTap={{ scale: 0.9 }}
-          className="px-3 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition-colors"
+          variant="primary"
+          size="md"
+          icon={Send}
+          noRipple
         >
-          <Send className="w-3.5 h-3.5" />
-        </motion.button>
+          Subscribe
+        </Button>
       </div>
       <AnimatePresence>
         {subscribed && (
@@ -135,7 +138,7 @@ function NewsletterForm() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="absolute -top-1 right-0 flex items-center gap-1.5 bg-emerald-600 text-white text-[10px] font-semibold px-3 py-1.5 rounded-lg shadow-lg"
+            className="absolute -top-1 right-0 flex items-center gap-1.5 bg-success text-white text-[10px] font-semibold px-3 py-1.5 rounded-lg shadow-lg"
           >
             <CheckCircle2 className="w-3 h-3" />
             Subscribed! 🎉
@@ -151,18 +154,17 @@ export default function Footer() {
     <>
       <BackToTop />
 
-      <footer className="relative border-t border-slate-800/60 bg-gradient-to-b from-navy-900 to-navy-950 overflow-hidden">
-        {/* Subtle background pattern */}
-        <div className="absolute inset-0 opacity-[0.03]"
+      <footer className="relative border-t border-[rgba(255,255,255,0.06)] bg-gradient-to-b from-surface to-background overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.02]"
           style={{
             backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0)`,
             backgroundSize: "40px 40px",
           }}
         />
 
-        {/* Glow orb */}
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-teal-500/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-teal-500/5 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-success/5 rounded-full blur-[100px] pointer-events-none" />
 
         <motion.div
           initial="hidden"
@@ -171,26 +173,26 @@ export default function Footer() {
           variants={containerVariants}
           className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
         >
-          {/* ── 4-column grid ─────────────────────────────────────────── */}
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {/* Brand */}
             <motion.div variants={itemVariants} className="space-y-4">
-              <Link href="/" className="inline-flex items-center gap-2 group">
+              <Link href="/" className="inline-flex items-center gap-2.5 group">
                 <div className="relative">
-                  <Sparkles className="h-6 w-6 text-teal-400 transition-transform group-hover:scale-110 duration-300" />
-                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-teal-400 animate-ping opacity-50" />
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center shadow-lg shadow-primary/25">
+                    <Sparkles className="h-4 w-4 text-white transition-transform group-hover:scale-110 duration-300" />
+                  </div>
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary animate-ping opacity-50" />
                 </div>
                 <span className="text-lg font-extrabold text-white tracking-tight">
                   PakHelper
                 </span>
               </Link>
 
-              <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
-                Pakistan ka pehla AI-powered assistant. Jobs dhundo, forms bharo, CV banao — sab ek jagah.
+              <p className="text-xs text-[#94A3B8] leading-relaxed max-w-xs">
+                Pakistan&apos;s first AI-powered assistant. Find jobs, fill forms, build CVs — all in one place.
               </p>
 
-              {/* Trust badge */}
-              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
                 <Heart className="w-3.5 h-3.5 text-rose-400" />
                 <span>Made with love in Pakistan 🇵🇰</span>
               </div>
@@ -198,7 +200,7 @@ export default function Footer() {
 
             {/* Quick Links */}
             <motion.div variants={itemVariants} className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-teal-400">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
                 Quick Links
               </h4>
               <ul className="space-y-2">
@@ -206,9 +208,9 @@ export default function Footer() {
                   <li key={link.name}>
                     <Link
                       href={link.href}
-                      className="group inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white transition-colors"
+                      className="group inline-flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors"
                     >
-                      <ChevronRight className="w-2.5 h-2.5 text-teal-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200" />
+                      <ChevronRight className="w-2.5 h-2.5 text-primary opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200" />
                       <span>{link.name}</span>
                     </Link>
                   </li>
@@ -218,7 +220,7 @@ export default function Footer() {
 
             {/* Services */}
             <motion.div variants={itemVariants} className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-teal-400">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
                 Services
               </h4>
               <ul className="space-y-2">
@@ -226,9 +228,9 @@ export default function Footer() {
                   <li key={link.name}>
                     <Link
                       href={link.href}
-                      className="group inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white transition-colors"
+                      className="group inline-flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors"
                     >
-                      <ChevronRight className="w-2.5 h-2.5 text-teal-500 opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200" />
+                      <ChevronRight className="w-2.5 h-2.5 text-primary opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-200" />
                       <span>{link.name}</span>
                     </Link>
                   </li>
@@ -240,9 +242,8 @@ export default function Footer() {
             <motion.div variants={itemVariants} className="space-y-5">
               <NewsletterForm />
 
-              {/* Social icons */}
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-teal-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
                   Follow Us
                 </p>
                 <div className="flex gap-2.5">
@@ -255,7 +256,7 @@ export default function Footer() {
                       aria-label={name}
                       whileHover={{ scale: 1.15, y: -2 }}
                       whileTap={{ scale: 0.9 }}
-                      className={`w-9 h-9 rounded-full bg-navy-950 border border-slate-700 flex items-center justify-center text-slate-400 ${color} hover:border-teal-500/50 transition-all duration-200`}
+                      className={`w-9 h-9 rounded-xl bg-surface border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#94A3B8] ${color} hover:border-primary/50 transition-all duration-200`}
                     >
                       <Icon className="w-4 h-4" />
                     </motion.a>
@@ -267,9 +268,9 @@ export default function Footer() {
         </motion.div>
 
         {/* ── Bottom bar ─────────────────────────────────────────────── */}
-        <div className="relative z-10 border-t border-slate-800/50">
+        <div className="relative z-10 border-t border-[rgba(255,255,255,0.06)]">
           <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-[#64748B]">
               &copy; {new Date().getFullYear()} PakHelper AI. All rights reserved.
             </p>
             <div className="flex items-center gap-4">
@@ -277,7 +278,7 @@ export default function Footer() {
                 <Link
                   key={link.name}
                   href={link.href}
-                  className="text-[11px] text-slate-500 hover:text-teal-400 transition-colors"
+                  className="text-[11px] text-[#64748B] hover:text-primary transition-colors"
                 >
                   {link.name}
                 </Link>

@@ -62,6 +62,7 @@ import { saveBase64Files, cleanupTempFiles } from "@/lib/file-upload";
 import type { LocalFilePaths } from "@/lib/file-upload";
 import { createReviewSession } from "@/lib/review-engine";
 import type { CreateReviewInput } from "@/lib/review-engine";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   const startTime = performance.now();
@@ -234,7 +235,7 @@ export async function POST(req: NextRequest) {
         type: f.type,
       }));
     } catch (reviewErr) {
-      console.error("[AgentApply] Failed to create review session:", reviewErr);
+      logger.error("[AgentApply] Failed to create review session:", reviewErr);
     }
 
     // If the agent engine form fill result lacks allFields but we have a
@@ -269,7 +270,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/jobs/agent-apply] Error:", errMsg);
+    logger.error("[/api/jobs/agent-apply] Error:", errMsg);
 
     return NextResponse.json(
       {

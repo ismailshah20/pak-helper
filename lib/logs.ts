@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 // ═══════════════════════════════════════════════════════════════════════════════
 // PakHelper Task & Logging System
 //
@@ -76,7 +77,7 @@ function safeWrite<T>(key: string, data: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch (e) {
-    console.warn("[logs] localStorage write failed:", key, e);
+    logger.warn("[logs] localStorage write failed:", key, e);
   }
 }
 

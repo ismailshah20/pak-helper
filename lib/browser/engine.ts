@@ -56,6 +56,7 @@ import type {
   EngineEvent,
   EngineEventHandler,
 } from "./types";
+import { logger } from "@/lib/logger";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -362,7 +363,7 @@ export class BrowserEngine {
     this.resources = { browser: null, context: null, page: null };
 
     if (errors.length > 0) {
-      console.warn("[BrowserEngine] Resource cleanup errors:", errors);
+      logger.warn("[BrowserEngine] Resource cleanup errors:", errors);
     }
   }
 

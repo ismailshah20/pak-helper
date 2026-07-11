@@ -49,6 +49,7 @@ import {
   type BrowserAction,
   type BrowserActionResponse,
 } from "@/lib/browser-service";
+import { logger } from "@/lib/logger";
 
 // ─── In-memory session store ─────────────────────────────────────────────────
 // This survives across requests within the same server process.
@@ -207,7 +208,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/browser] Unhandled error:", errMsg);
+    logger.error("[/api/browser] Unhandled error:", errMsg);
 
     return NextResponse.json(
       {

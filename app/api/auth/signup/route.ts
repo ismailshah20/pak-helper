@@ -23,10 +23,16 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signToken, setAuthCookie } from "@/lib/auth-server";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { logger } from "@/lib/logger";
 
 const SALT_ROUNDS = 12;
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 requests per minute per IP
+  const rateLimitResponse = checkRateLimit(req, 5);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const body = (await req.json()) as {
       email?: string;
@@ -112,7 +118,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error("[/api/auth/signup] Error:", errMsg);
+    logger.error("[/api/auth/signup] Error:", errMsg);
     return NextResponse.json(
       { success: false, message: "Signup failed. Please try again." },
       { status: 500 },

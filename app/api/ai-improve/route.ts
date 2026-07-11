@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callGemini } from "@/lib/gemini";
+import { logger } from "@/lib/logger";
 
 // ─── POST /api/ai-improve ─────────────────────────────────────────────────────
 // Takes a CV section type + current content and returns AI-enhanced version.
@@ -46,11 +47,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ enhanced: enhanced.trim() });
     } catch (err) {
       // Fallback: return content as-is if Gemini fails
-      console.error("[/api/ai-improve] Gemini call failed:", err);
+      logger.error("[/api/ai-improve] Gemini call failed:", err);
       return NextResponse.json({ enhanced: content });
     }
   } catch (error) {
-    console.error("[/api/ai-improve] Error:", error);
+    logger.error("[/api/ai-improve] Error:", error);
     return NextResponse.json(
       { error: "Enhancement failed. Dobara try karo." },
       { status: 500 }

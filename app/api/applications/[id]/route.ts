@@ -39,6 +39,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-server";
 import type { AppStatus } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ function unauthorized() {
 
 function serverError(error: unknown) {
   const errMsg = error instanceof Error ? error.message : String(error);
-  console.error("[/api/applications/[id]] Error:", errMsg);
+  logger.error("[/api/applications/[id]] Error:", errMsg);
   return NextResponse.json(
     { success: false, message: "Something went wrong. Please try again." },
     { status: 500 },
